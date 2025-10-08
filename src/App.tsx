@@ -20,7 +20,6 @@ import EquipmentRequests from './pages/EquipmentRequests';
 import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient();
-console.log("test");
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
 
