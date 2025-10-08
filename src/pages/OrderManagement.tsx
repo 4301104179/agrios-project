@@ -50,7 +50,12 @@ import {
   Edit,
   Trash2,
   Hash,
-  User
+  User,
+  Eye,
+  Phone,
+  MapPin,
+  Calendar,
+  CheckCircle
 } from 'lucide-react';
 
 interface Order {
@@ -61,20 +66,37 @@ interface Order {
   quantity: number;
   unit: string;
   customer: string;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'confirmed';
+  // Thông tin chi tiết
+  unitPrice?: number;
+  totalAmount?: number;
+  stockAtStation?: number;
+  totalStock?: number;
+  phoneNumber?: string;
+  deliveryAddress?: string;
+  orderDate?: string;
+  confirmDate?: string;
 }
 
 // Mock data
 const mockOrders: Order[] = [
   {
     id: '1',
-    orderCode: 'DH001',
-    productCode: 'SP001',
-    productName: 'Phân bón hữu cơ NPK',
-    quantity: 50,
-    unit: 'Bao',
-    customer: 'Nguyễn Văn An',
-    status: 'pending'
+    orderCode: 'ABC-123',
+    productCode: 'SKU-02923',
+    productName: 'Mía giống M01',
+    quantity: 2,
+    unit: 'tấn',
+    customer: 'Nguyễn Văn A',
+    status: 'confirmed',
+    unitPrice: 2000000,
+    totalAmount: 4000000,
+    stockAtStation: 3,
+    totalStock: 10,
+    phoneNumber: '0912123123',
+    deliveryAddress: 'Đông Lợi, xã Tân Đông, huyện Tân Châu, Tỉnh Tây Ninh, Viet Nam',
+    orderDate: '07/10/2025 - 09:00',
+    confirmDate: '07/10/2025 - 12:00'
   },
   {
     id: '2',
@@ -155,7 +177,10 @@ export default function OrderManagement() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
+  const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [formData, setFormData] = useState({
     orderCode: '',
     productCode: '',
@@ -185,7 +210,8 @@ export default function OrderManagement() {
       processing: { label: 'Đang xử lý', color: 'bg-blue-100 text-blue-800' },
       shipped: { label: 'Đã giao hàng', color: 'bg-purple-100 text-purple-800' },
       delivered: { label: 'Đã nhận hàng', color: 'bg-green-100 text-green-800' },
-      cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' }
+      cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' },
+      confirmed: { label: 'Đã xác nhận', color: 'bg-green-100 text-green-800' }
     };
 
     const config = statusConfig[status];
@@ -194,6 +220,27 @@ export default function OrderManagement() {
         {config.label}
       </Badge>
     );
+  };
+
+  const handleViewDetail = (order: Order) => {
+    setSelectedOrder(order);
+    setIsDetailDialogOpen(true);
+  };
+
+  const handleConfirmDelivery = (order: Order) => {
+    setSelectedOrder(order);
+    setIsConfirmDialogOpen(true);
+  };
+
+  const confirmDelivery = () => {
+    if (selectedOrder) {
+      setOrders(prev => prev.map(order => 
+        order.id === selectedOrder.id 
+          ? { ...order, status: 'shipped' as Order['status'] }
+          : order
+      ));
+    }
+    setIsConfirmDialogOpen(false);
   };
 
   const handleOpenDialog = (order?: Order) => {
@@ -398,8 +445,16 @@ export default function OrderManagement() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleOpenDialog(order)}
+                        onClick={() => handleViewDetail(order)}
                         className="border-green-200 text-green-700 hover:bg-green-50"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenDialog(order)}
+                        className="border-blue-200 text-blue-700 hover:bg-blue-50"
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
@@ -594,6 +649,188 @@ export default function OrderManagement() {
             </Button>
             <Button type="submit" onClick={handleSave} className="bg-green-600 hover:bg-green-700">
               {editingOrder ? 'Cập nhật' : 'Thêm mới'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Order Detail Dialog */}
+      <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <DialogTitle className="text-xl font-bold text-green-800">
+                  Chi tiết đơn hàng - {selectedOrder?.orderCode}
+                </DialogTitle>
+                <DialogDescription>
+                  Thông tin chi tiết đơn hàng và trạng thái giao hàng
+                </DialogDescription>
+              </div>
+              <div className="text-right">
+                <Badge className={selectedOrder?.status === 'confirmed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
+                  Trạng thái - {selectedOrder?.status === 'confirmed' ? 'Đã xác nhận' : 'Chờ xác nhận'}
+                </Badge>
+              </div>
+            </div>
+          </DialogHeader>
+          
+          {selectedOrder && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Left Panel - Order Information */}
+              <div className="lg:col-span-2 space-y-6">
+                {/* Thông tin đơn hàng */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg text-green-800">Thông tin đơn hàng</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Mã đơn hàng:</span>
+                        <span className="text-gray-900 font-mono">{selectedOrder.orderCode}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Mã sản phẩm:</span>
+                        <span className="text-gray-900 font-mono">{selectedOrder.productCode}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Tên sản phẩm:</span>
+                        <span className="text-gray-900">{selectedOrder.productName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Số lượng:</span>
+                        <span className="text-gray-900 font-semibold">{selectedOrder.quantity} {selectedOrder.unit}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Đơn giá:</span>
+                        <span className="text-gray-900 font-mono">{selectedOrder.unitPrice?.toLocaleString('vi-VN') || 'Chưa cập nhật'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Tồn kho tại trạm:</span>
+                        <span className="text-gray-900">{selectedOrder.stockAtStation || 'Chưa cập nhật'} {selectedOrder.unit}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Tồn kho tổng:</span>
+                        <span className="text-gray-900">{selectedOrder.totalStock || 'Chưa cập nhật'} {selectedOrder.unit}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Thành tiền:</span>
+                        <span className="text-gray-900 font-mono font-semibold">{selectedOrder.totalAmount?.toLocaleString('vi-VN') || 'Chưa cập nhật'}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Thông tin nhận hàng */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg text-green-800">Thông tin nhận hàng</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex justify-between">
+                      <span className="font-medium text-gray-600">Khách hàng:</span>
+                      <span className="text-gray-900">{selectedOrder.customer}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium text-gray-600">Số điện thoại:</span>
+                      <span className="text-gray-900">{selectedOrder.phoneNumber || 'Chưa cập nhật'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium text-gray-600">Địa chỉ nhận hàng:</span>
+                      <span className="text-gray-900 text-right max-w-xs">{selectedOrder.deliveryAddress || 'Chưa cập nhật'}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Nút xác nhận giao hàng */}
+                {selectedOrder.status === 'confirmed' && (
+                  <div className="flex justify-center">
+                    <Button 
+                      onClick={() => handleConfirmDelivery(selectedOrder)}
+                      className="bg-green-600 hover:bg-green-700 text-white px-8 py-2"
+                    >
+                      Xác nhận giao hàng
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Panel - Status Timeline */}
+              <div className="lg:col-span-1">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg text-green-800">Trạng thái</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="relative">
+                      {/* Timeline line */}
+                      <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-gray-300"></div>
+                      
+                      {/* Timeline items */}
+                      <div className="space-y-6">
+                        <div className="relative flex items-start">
+                          <div className="flex-shrink-0 w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center relative z-10">
+                            <Calendar className="w-4 h-4 text-yellow-600" />
+                          </div>
+                          <div className="ml-4">
+                            <p className="text-sm font-medium text-gray-900">Chờ xác nhận</p>
+                            <p className="text-xs text-gray-500">{selectedOrder.orderDate || 'Chưa cập nhật'}</p>
+                          </div>
+                        </div>
+                        
+                        <div className="relative flex items-start">
+                          <div className="flex-shrink-0 w-8 h-8 bg-green-100 rounded-full flex items-center justify-center relative z-10">
+                            <CheckCircle className="w-4 h-4 text-green-600" />
+                          </div>
+                          <div className="ml-4">
+                            <p className="text-sm font-medium text-gray-900">Đã xác nhận</p>
+                            <p className="text-xs text-gray-500">{selectedOrder.confirmDate || 'Chưa cập nhật'}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => setIsDetailDialogOpen(false)}
+            >
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Delivery Dialog */}
+      <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xác nhận giao hàng</DialogTitle>
+            <DialogDescription>
+              Xác nhận đang giao hàng?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => setIsConfirmDialogOpen(false)}
+            >
+              Đóng
+            </Button>
+            <Button 
+              type="button" 
+              onClick={confirmDelivery}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              Xác nhận
             </Button>
           </DialogFooter>
         </DialogContent>
