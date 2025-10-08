@@ -37,7 +37,13 @@ import {
   ChevronDown,
   ChevronRight,
   Building,
-  ClipboardList
+  ClipboardList,
+  Warehouse,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  MessageSquare,
+  Pill,
+  Wrench
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { getRoleDisplayName } from '@/lib/auth';
@@ -118,6 +124,50 @@ const menuItems: MenuItem[] = [
     roles: ['super_admin', 'user']
   },
   {
+    title: 'Quản lý tồn kho',
+    icon: Warehouse,
+    roles: ['super_admin', 'user'],
+    submenu: [
+      {
+        title: 'Tồn kho',
+        icon: Warehouse,
+        href: '/inventory/stock',
+        roles: ['super_admin', 'user']
+      },
+      {
+        title: 'Nhập kho',
+        icon: ArrowDownToLine,
+        href: '/inventory/import',
+        roles: ['super_admin', 'user']
+      },
+      {
+        title: 'Xuất kho',
+        icon: ArrowUpFromLine,
+        href: '/inventory/export',
+        roles: ['super_admin', 'user']
+      }
+    ]
+  },
+  {
+    title: 'Yêu cầu tư vấn',
+    icon: MessageSquare,
+    roles: ['super_admin', 'user'],
+    submenu: [
+      {
+        title: 'Yêu cầu mua thuốc',
+        icon: Pill,
+        href: '/consultation/medicine-requests',
+        roles: ['super_admin', 'user']
+      },
+      {
+        title: 'Yêu cầu mua mmtb nông nghiệp',
+        icon: Wrench,
+        href: '/consultation/equipment-requests',
+        roles: ['super_admin', 'user']
+      }
+    ]
+  },
+  {
     title: 'Cài đặt',
     icon: Settings,
     href: '/settings',
@@ -128,7 +178,7 @@ const menuItems: MenuItem[] = [
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const { user, logout } = useAuth();
   const location = useLocation();
-  const [expandedMenus, setExpandedMenus] = useState<string[]>(['Quản lý khách hàng']);
+  const [expandedMenus, setExpandedMenus] = useState<string[]>(['Quản lý khách hàng', 'Quản lý tồn kho', 'Yêu cầu tư vấn']);
 
   const filteredMenuItems = menuItems.filter(item => 
     user && item.roles.includes(user.role)
@@ -158,7 +208,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                   
                 </div> */}
                 {/* <span className="font-bold text-green-800">Agriculture One Stop Platform</span> */}
-                <span className="font-bold text-green-800 whitespace-nowrap text-sm">Agriculture One Stop</span>
+                <span className="font-bold text-green-800 whitespace-nowrap text-sm">Agriculture One Stop Platform</span>
               </div>
             </div>
             

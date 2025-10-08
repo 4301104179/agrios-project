@@ -44,7 +44,7 @@ export default function Login() {
             <img src={logoAgrios} alt="Logo Agrios" className="w-15 h-7 object-fill" />
           </div>
           <CardTitle className="text-2xl font-bold text-green-800">
-            Agriculture One Stop Platform
+            Agriculture Center
           </CardTitle>
           <CardDescription className="text-green-600">
             Đăng nhập vào hệ thống quản trị

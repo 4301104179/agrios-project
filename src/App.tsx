@@ -12,6 +12,11 @@ import InvestmentCustomers from './pages/InvestmentCustomers';
 import ContractorManagement from './pages/ContractorManagement';
 import ServiceRequestManagement from './pages/ServiceRequestManagement';
 import OrderManagement from './pages/OrderManagement';
+import InventoryStock from './pages/InventoryStock';
+import InventoryImport from './pages/InventoryImport';
+import InventoryExport from './pages/InventoryExport';
+import MedicineRequests from './pages/MedicineRequests';
+import EquipmentRequests from './pages/EquipmentRequests';
 import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient();
@@ -96,6 +101,46 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <OrderManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/inventory/stock"
+        element={
+          <ProtectedRoute>
+            <InventoryStock />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/inventory/import"
+        element={
+          <ProtectedRoute>
+            <InventoryImport />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/inventory/export"
+        element={
+          <ProtectedRoute>
+            <InventoryExport />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/consultation/medicine-requests"
+        element={
+          <ProtectedRoute>
+            <MedicineRequests />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/consultation/equipment-requests"
+        element={
+          <ProtectedRoute>
+            <EquipmentRequests />
           </ProtectedRoute>
         }
       />
