@@ -507,7 +507,7 @@ export default function PotentialCustomers() {
                     Ngày đăng ký
                   </div>
                 </TableHead>
-                <TableHead>Trạng thái</TableHead>
+                {/* <TableHead>Trạng thái</TableHead> */}
                 <TableHead>Thao tác</TableHead>
               </TableRow>
             </TableHeader>
@@ -528,7 +528,7 @@ export default function PotentialCustomers() {
                   </TableCell>
                   <TableCell>{customer.agriculturalOfficer}</TableCell>
                   <TableCell>{formatDate(customer.registrationDate)}</TableCell>
-                  <TableCell>{getStatusBadge(customer.status)}</TableCell>
+                  {/* <TableCell>{getStatusBadge(customer.status)}</TableCell> */}
                   <TableCell>
                     <div className="flex items-center space-x-2">
                       <Button

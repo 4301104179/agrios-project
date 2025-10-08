@@ -68,7 +68,7 @@ interface InvestmentCustomer {
   idNumber: string;
   investmentArea: string;
   agriculturalOfficer: string;
-  status: 'active' | 'pending' | 'completed' | 'cancelled';
+  status: 'active' | 'inactive'; // 'pending' | 'completed' | 'cancelled' - temporarily commented
   // Thông tin chi tiết
   address?: string;
   customerType?: 'individual' | 'organization';
@@ -260,7 +260,7 @@ const mockCustomers: InvestmentCustomer[] = [
     idNumber: '987654321098',
     investmentArea: 'Tây Nguyên',
     agriculturalOfficer: 'Phạm Văn Cường',
-    status: 'pending',
+    status: 'inactive', // was 'pending'
     address: '123 Đường Lê Lợi, phường 1, quận 1, TP.HCM',
     customerType: 'individual',
     idIssueDate: '15/03/2021',
@@ -361,7 +361,7 @@ const mockCustomers: InvestmentCustomer[] = [
     idNumber: '456789123456',
     investmentArea: 'Đồng bằng sông Hồng',
     agriculturalOfficer: 'Nguyễn Thị Mai',
-    status: 'completed',
+    status: 'inactive', // was 'completed'
     address: '456 Thôn Đông, xã Minh Khai, huyện Văn Lâm, tỉnh Hưng Yên',
     customerType: 'individual',
     idIssueDate: '22/08/2020',
@@ -580,7 +580,7 @@ const mockCustomers: InvestmentCustomer[] = [
     idNumber: '321654987321',
     investmentArea: 'Đồng bằng sông Cửu Long',
     agriculturalOfficer: 'Trần Thị Bình',
-    status: 'cancelled',
+    status: 'inactive', // was 'cancelled'
     address: '321 Ấp Bình An, xã Bình Hòa, huyện Châu Thành, tỉnh An Giang',
     customerType: 'individual',
     idIssueDate: '05/12/2018',
@@ -681,7 +681,7 @@ const mockCustomers: InvestmentCustomer[] = [
     idNumber: '654987321654',
     investmentArea: 'Tây Nguyên',
     agriculturalOfficer: 'Phạm Văn Cường',
-    status: 'pending',
+    status: 'inactive', // was 'pending'
     address: '654 Thôn 3, xã Ea Kao, thành phố Buôn Ma Thuột, tỉnh Đắk Lắk',
     customerType: 'individual',
     idIssueDate: '18/07/2022',
@@ -773,7 +773,7 @@ export default function InvestmentCustomers() {
     idNumber: '',
     investmentArea: '',
     agriculturalOfficer: '',
-    status: 'pending' as InvestmentCustomer['status']
+    status: 'active' as InvestmentCustomer['status']
   });
 
   const filteredCustomers = customers.filter(customer =>
@@ -791,9 +791,10 @@ export default function InvestmentCustomers() {
   const getStatusBadge = (status: InvestmentCustomer['status']) => {
     const statusConfig = {
       active: { label: 'Đang hoạt động', color: 'bg-green-100 text-green-800' },
-      pending: { label: 'Chờ duyệt', color: 'bg-yellow-100 text-yellow-800' },
-      completed: { label: 'Hoàn thành', color: 'bg-blue-100 text-blue-800' },
-      cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' }
+      inactive: { label: 'Dừng hoạt động', color: 'bg-red-100 text-red-800' }
+      // pending: { label: 'Chờ duyệt', color: 'bg-yellow-100 text-yellow-800' },
+      // completed: { label: 'Hoàn thành', color: 'bg-blue-100 text-blue-800' },
+      // cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' }
     };
 
     const config = statusConfig[status];
@@ -812,7 +813,7 @@ export default function InvestmentCustomers() {
       idNumber: '',
       investmentArea: '',
       agriculturalOfficer: '',
-      status: 'pending'
+      status: 'active'
     });
   };
 
@@ -963,10 +964,11 @@ export default function InvestmentCustomers() {
                     <SelectValue placeholder="Chọn trạng thái" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pending">Chờ duyệt</SelectItem>
                     <SelectItem value="active">Đang hoạt động</SelectItem>
-                    <SelectItem value="completed">Hoàn thành</SelectItem>
-                    <SelectItem value="cancelled">Đã hủy</SelectItem>
+                    <SelectItem value="inactive">Dừng hoạt động</SelectItem>
+                    {/* <SelectItem value="pending">Chờ duyệt</SelectItem> */}
+                    {/* <SelectItem value="completed">Hoàn thành</SelectItem> */}
+                    {/* <SelectItem value="cancelled">Đã hủy</SelectItem> */}
                   </SelectContent>
                 </Select>
               </div>
@@ -1014,13 +1016,13 @@ export default function InvestmentCustomers() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Chờ duyệt
+              Dừng hoạt động
             </CardTitle>
             <Users className="w-4 h-4 text-yellow-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-900">
-              {customers.filter(c => c.status === 'pending').length}
+              {customers.filter(c => c.status === 'inactive').length}
             </div>
           </CardContent>
         </Card>
@@ -1028,13 +1030,15 @@ export default function InvestmentCustomers() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Hoàn thành
+              {/* Hoàn thành */}
+              Tổng dự án
             </CardTitle>
             <DollarSign className="w-4 h-4 text-blue-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-900">
-              {customers.filter(c => c.status === 'completed').length}
+              {/* {customers.filter(c => c.status === 'completed').length} */}
+              0
             </div>
           </CardContent>
         </Card>
@@ -1286,10 +1290,11 @@ export default function InvestmentCustomers() {
                   <SelectValue placeholder="Chọn trạng thái" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pending">Chờ duyệt</SelectItem>
                   <SelectItem value="active">Đang hoạt động</SelectItem>
-                  <SelectItem value="completed">Hoàn thành</SelectItem>
-                  <SelectItem value="cancelled">Đã hủy</SelectItem>
+                  <SelectItem value="inactive">Dừng hoạt động</SelectItem>
+                  {/* <SelectItem value="pending">Chờ duyệt</SelectItem> */}
+                  {/* <SelectItem value="completed">Hoàn thành</SelectItem> */}
+                  {/* <SelectItem value="cancelled">Đã hủy</SelectItem> */}
                 </SelectContent>
               </Select>
             </div>
@@ -1319,8 +1324,8 @@ export default function InvestmentCustomers() {
                 </DialogDescription>
               </div>
               <div className="text-right">
-                <Badge className={selectedCustomer?.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
-                  Trạng thái: {selectedCustomer?.status === 'active' ? 'Đang hoạt động' : 'Chờ duyệt'}
+                <Badge className={selectedCustomer?.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
+                  Trạng thái: {selectedCustomer?.status === 'active' ? 'Đang hoạt động' : 'Dừng hoạt động'}
                 </Badge>
               </div>
             </div>

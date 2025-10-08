@@ -63,7 +63,7 @@ interface ServiceRequest {
   executionTime: string;
   customer: string;
   contractor: string;
-  status: 'pending' | 'approved' | 'in_progress' | 'completed' | 'cancelled';
+  status: 'pending' | 'in_progress' | 'pending_acceptance' | 'accepted'; // 'approved' | 'completed' | 'cancelled' - temporarily commented
 }
 
 // Mock data
@@ -86,7 +86,7 @@ const mockServiceRequests: ServiceRequest[] = [
     executionTime: '2024-03-20',
     customer: 'Lê Thị Hoa',
     contractor: 'Công ty TNHH Xây dựng An Phát',
-    status: 'approved'
+    status: 'in_progress' // was 'approved'
   },
   {
     id: '3',
@@ -106,7 +106,7 @@ const mockServiceRequests: ServiceRequest[] = [
     executionTime: '2024-03-30',
     customer: 'Phạm Thị Lan',
     contractor: 'Công ty CP Nông nghiệp Xanh',
-    status: 'completed'
+    status: 'accepted' // was 'completed'
   },
   {
     id: '5',
@@ -116,7 +116,7 @@ const mockServiceRequests: ServiceRequest[] = [
     executionTime: '2024-04-05',
     customer: 'Hoàng Văn Nam',
     contractor: 'Công ty CP Phân bón Sinh học',
-    status: 'cancelled'
+    status: 'pending_acceptance' // was 'cancelled'
   },
   {
     id: '6',
@@ -126,7 +126,7 @@ const mockServiceRequests: ServiceRequest[] = [
     executionTime: '2024-04-10',
     customer: 'Vũ Thị Hương',
     contractor: 'Công ty TNHH Kỹ thuật Nông nghiệp',
-    status: 'approved'
+    status: 'in_progress' // was 'approved'
   },
   {
     id: '7',
@@ -183,11 +183,13 @@ export default function ServiceRequestManagement() {
 
   const getStatusBadge = (status: ServiceRequest['status']) => {
     const statusConfig = {
-      pending: { label: 'Chờ duyệt', color: 'bg-yellow-100 text-yellow-800' },
-      approved: { label: 'Đã duyệt', color: 'bg-blue-100 text-blue-800' },
-      in_progress: { label: 'Đang thực hiện', color: 'bg-purple-100 text-purple-800' },
-      completed: { label: 'Hoàn thành', color: 'bg-green-100 text-green-800' },
-      cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' }
+      pending: { label: 'Chờ xác nhận', color: 'bg-yellow-100 text-yellow-800' },
+      in_progress: { label: 'Đang thực hiện', color: 'bg-blue-100 text-blue-800' },
+      pending_acceptance: { label: 'Chờ nghiệm thu', color: 'bg-purple-100 text-purple-800' },
+      accepted: { label: 'Đã nghiệm thu', color: 'bg-green-100 text-green-800' }
+      // approved: { label: 'Đã duyệt', color: 'bg-blue-100 text-blue-800' },
+      // completed: { label: 'Hoàn thành', color: 'bg-green-100 text-green-800' },
+      // cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' }
     };
 
     const config = statusConfig[status];
@@ -263,13 +265,13 @@ export default function ServiceRequestManagement() {
           </h1>
           <p className="text-green-600">Quản lý danh sách yêu cầu dịch vụ và theo dõi tiến độ thực hiện</p>
         </div>
-        <Button 
+        {/* <Button 
           className="bg-green-600 hover:bg-green-700"
           onClick={() => handleOpenDialog()}
         >
           <Plus className="w-4 h-4 mr-2" />
           Thêm yêu cầu
-        </Button>
+        </Button> */}
       </div>
 
       {/* Stats Cards */}
@@ -289,7 +291,7 @@ export default function ServiceRequestManagement() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Chờ duyệt
+              Chờ xác nhận
             </CardTitle>
             <Clock className="w-4 h-4 text-yellow-600" />
           </CardHeader>
@@ -317,13 +319,13 @@ export default function ServiceRequestManagement() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Hoàn thành
+              Đã nghiệm thu
             </CardTitle>
             <Users className="w-4 h-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-900">
-              {serviceRequests.filter(r => r.status === 'completed').length}
+              {serviceRequests.filter(r => r.status === 'accepted').length}
             </div>
           </CardContent>
         </Card>
@@ -331,13 +333,13 @@ export default function ServiceRequestManagement() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Đã hủy
+              Chờ nghiệm thu
             </CardTitle>
             <Building className="w-4 h-4 text-red-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-900">
-              {serviceRequests.filter(r => r.status === 'cancelled').length}
+              {serviceRequests.filter(r => r.status === 'pending_acceptance').length}
             </div>
           </CardContent>
         </Card>
@@ -389,7 +391,7 @@ export default function ServiceRequestManagement() {
                   </div>
                 </TableHead>
                 <TableHead>Trạng thái</TableHead>
-                <TableHead>Thao tác</TableHead>
+                {/* <TableHead>Thao tác</TableHead> */}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -408,7 +410,7 @@ export default function ServiceRequestManagement() {
                     {request.contractor}
                   </TableCell>
                   <TableCell>{getStatusBadge(request.status)}</TableCell>
-                  <TableCell>
+                  {/* <TableCell>
                     <div className="flex items-center space-x-2">
                       <Button
                         variant="outline"
@@ -448,7 +450,7 @@ export default function ServiceRequestManagement() {
                         </AlertDialogContent>
                       </AlertDialog>
                     </div>
-                  </TableCell>
+                  </TableCell> */}
                 </TableRow>
               ))}
             </TableBody>
@@ -593,11 +595,13 @@ export default function ServiceRequestManagement() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pending">Chờ duyệt</SelectItem>
-                  <SelectItem value="approved">Đã duyệt</SelectItem>
+                  <SelectItem value="pending">Chờ xác nhận</SelectItem>
                   <SelectItem value="in_progress">Đang thực hiện</SelectItem>
-                  <SelectItem value="completed">Hoàn thành</SelectItem>
-                  <SelectItem value="cancelled">Đã hủy</SelectItem>
+                  <SelectItem value="pending_acceptance">Chờ nghiệm thu</SelectItem>
+                  <SelectItem value="accepted">Đã nghiệm thu</SelectItem>
+                  {/* <SelectItem value="approved">Đã duyệt</SelectItem> */}
+                  {/* <SelectItem value="completed">Hoàn thành</SelectItem> */}
+                  {/* <SelectItem value="cancelled">Đã hủy</SelectItem> */}
                 </SelectContent>
               </Select>
             </div>

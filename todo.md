@@ -4,12 +4,12 @@
 Xây dựng website admin để quản trị hệ thống bán vật tư, thiết bị, thuốc và thuê dịch vụ nông nghiệp với:
 - Hệ thống đăng nhập
 - Quản lý admin (Super Admin và User)
-- Màu sắc theo logo Global Mind Agriculture (xanh lá cây)
+- Màu sắc theo logo Agriculture Center (xanh lá cây)
 
 ## Danh sách file cần tạo/sửa đổi:
 
 ### 1. **index.html** - Cập nhật title và meta
-- Thay đổi title thành "Admin - Global Mind Agriculture"
+- Thay đổi title thành "Admin - Agriculture Center"
 - Cập nhật description
 
 ### 2. **src/App.tsx** - Cập nhật routing

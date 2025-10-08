@@ -44,25 +44,25 @@ import { getRoleDisplayName, checkPermission } from '@/lib/auth';
 const mockUsers: User[] = [
   {
     id: '1',
-    email: 'admin@globalmind.com',
+    email: 'admin@agriculture.com',
     name: 'Super Admin',
     role: 'super_admin',
   },
   {
     id: '2',
-    email: 'user@globalmind.com',
+    email: 'user@agriculture.com',
     name: 'Nhân viên Marketing',
     role: 'user',
   },
   {
     id: '3',
-    email: 'manager@globalmind.com',
+    email: 'manager@agriculture.com',
     name: 'Quản lý Kho',
     role: 'user',
   },
   {
     id: '4',
-    email: 'sales@globalmind.com',
+    email: 'sales@agriculture.com',
     name: 'Nhân viên Bán hàng',
     role: 'user',
   },

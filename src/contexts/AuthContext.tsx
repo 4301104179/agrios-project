@@ -20,13 +20,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const mockUsers: User[] = [
   {
     id: '1',
-    email: 'admin@globalmind.com',
+    email: 'admin@agriculture.com',
     name: 'Admin',
     role: 'super_admin'
   },
   {
     id: '2',
-    email: 'user@globalmind.com',
+    email: 'user@agriculture.com',
     name: 'User',
     role: 'user'
   }
@@ -64,8 +64,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const foundUser = mockUsers.find(u => u.email === email);
     
     if (foundUser && (
-      (email === 'admin@globalmind.com' && password === 'admin123') ||
-      (email === 'user@globalmind.com' && password === 'user123')
+      (email === 'admin@agriculture.com' && password === 'admin123') ||
+      (email === 'user@agriculture.com' && password === 'user123')
     )) {
       setUser(foundUser);
       localStorage.setItem('user', JSON.stringify(foundUser));

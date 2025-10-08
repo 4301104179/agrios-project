@@ -57,7 +57,7 @@ export default function Login() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@globalmind.com"
+                placeholder="admin@agriculture.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="border-green-200 focus:border-green-500"
@@ -98,8 +98,8 @@ export default function Login() {
           </form>
           <div className="mt-6 text-sm text-green-600 space-y-2">
             <p className="font-semibold">Tài khoản demo:</p>
-            <p>Super Admin: admin@globalmind.com / admin123</p>
-            <p>Nhân viên: user@globalmind.com / user123</p>
+            <p>Super Admin: admin@agriculture.com / admin123</p>
+            <p>Nhân viên: user@agriculture.com / user123</p>
           </div>
         </CardContent>
       </Card>

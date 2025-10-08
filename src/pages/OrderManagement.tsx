@@ -66,7 +66,7 @@ interface Order {
   quantity: number;
   unit: string;
   customer: string;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'confirmed';
+  status: 'pending' | 'confirmed' | 'shipped' | 'delivered'; // 'processing' | 'cancelled' - temporarily commented
   // Thông tin chi tiết
   unitPrice?: number;
   totalAmount?: number;
@@ -106,7 +106,7 @@ const mockOrders: Order[] = [
     quantity: 100,
     unit: 'Kg',
     customer: 'Lê Thị Hoa',
-    status: 'processing'
+    status: 'shipped' // was 'processing'
   },
   {
     id: '3',
@@ -136,7 +136,7 @@ const mockOrders: Order[] = [
     quantity: 1,
     unit: 'Bộ',
     customer: 'Hoàng Văn Nam',
-    status: 'cancelled'
+    status: 'delivered' // was 'cancelled'
   },
   {
     id: '6',
@@ -146,7 +146,7 @@ const mockOrders: Order[] = [
     quantity: 30,
     unit: 'Bao',
     customer: 'Vũ Thị Hương',
-    status: 'processing'
+    status: 'shipped' // was 'processing'
   },
   {
     id: '7',
@@ -206,12 +206,12 @@ export default function OrderManagement() {
 
   const getStatusBadge = (status: Order['status']) => {
     const statusConfig = {
-      pending: { label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-800' },
-      processing: { label: 'Đang xử lý', color: 'bg-blue-100 text-blue-800' },
-      shipped: { label: 'Đã giao hàng', color: 'bg-purple-100 text-purple-800' },
-      delivered: { label: 'Đã nhận hàng', color: 'bg-green-100 text-green-800' },
-      cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' },
-      confirmed: { label: 'Đã xác nhận', color: 'bg-green-100 text-green-800' }
+      pending: { label: 'Chờ xác nhận', color: 'bg-yellow-100 text-yellow-800' },
+      confirmed: { label: 'Đã xác nhận', color: 'bg-green-100 text-green-800' },
+      shipped: { label: 'Đang giao hàng', color: 'bg-blue-100 text-blue-800' },
+      delivered: { label: 'Đã nhận hàng', color: 'bg-green-100 text-green-800' }
+      // processing: { label: 'Đang xử lý', color: 'bg-blue-100 text-blue-800' },
+      // cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-800' }
     };
 
     const config = statusConfig[status];
@@ -304,13 +304,13 @@ export default function OrderManagement() {
           </h1>
           <p className="text-green-600">Quản lý danh sách đơn hàng và theo dõi trạng thái giao hàng</p>
         </div>
-        <Button 
+        {/* <Button 
           className="bg-green-600 hover:bg-green-700"
           onClick={() => handleOpenDialog()}
         >
           <Plus className="w-4 h-4 mr-2" />
           Thêm đơn hàng
-        </Button>
+        </Button> */}
       </div>
 
       {/* Stats Cards */}
@@ -330,7 +330,7 @@ export default function OrderManagement() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Chờ xử lý
+              Chờ xác nhận
             </CardTitle>
             <FileText className="w-4 h-4 text-yellow-600" />
           </CardHeader>
@@ -344,13 +344,13 @@ export default function OrderManagement() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Đang xử lý
+              Đã xác nhận
             </CardTitle>
             <Package className="w-4 h-4 text-blue-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-900">
-              {orders.filter(o => o.status === 'processing').length}
+              {orders.filter(o => o.status === 'confirmed').length}
             </div>
           </CardContent>
         </Card>
@@ -358,7 +358,7 @@ export default function OrderManagement() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Đã giao hàng
+              Đang giao hàng
             </CardTitle>
             <ShoppingCart className="w-4 h-4 text-purple-600" />
           </CardHeader>
@@ -372,7 +372,7 @@ export default function OrderManagement() {
         <Card className="border-green-200">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-green-800">
-              Hoàn thành
+              Đã nhận hàng
             </CardTitle>
             <Users className="w-4 h-4 text-green-600" />
           </CardHeader>
@@ -450,15 +450,15 @@ export default function OrderManagement() {
                       >
                         <Eye className="w-4 h-4" />
                       </Button>
-                      <Button
+                      {/* <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleOpenDialog(order)}
                         className="border-blue-200 text-blue-700 hover:bg-blue-50"
                       >
                         <Edit className="w-4 h-4" />
-                      </Button>
-                      <AlertDialog>
+                      </Button> */}
+                      {/* <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
                             variant="outline"
@@ -486,7 +486,7 @@ export default function OrderManagement() {
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
-                      </AlertDialog>
+                      </AlertDialog> */}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -634,11 +634,12 @@ export default function OrderManagement() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pending">Chờ xử lý</SelectItem>
-                  <SelectItem value="processing">Đang xử lý</SelectItem>
-                  <SelectItem value="shipped">Đã giao hàng</SelectItem>
+                  <SelectItem value="pending">Chờ xác nhận</SelectItem>
+                  <SelectItem value="confirmed">Đã xác nhận</SelectItem>
+                  <SelectItem value="shipped">Đang giao hàng</SelectItem>
                   <SelectItem value="delivered">Đã nhận hàng</SelectItem>
-                  <SelectItem value="cancelled">Đã hủy</SelectItem>
+                  {/* <SelectItem value="processing">Đang xử lý</SelectItem> */}
+                  {/* <SelectItem value="cancelled">Đã hủy</SelectItem> */}
                 </SelectContent>
               </Select>
             </div>
