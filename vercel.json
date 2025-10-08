@@ -1,9 +1,5 @@
 {
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "https://agrios-project.vercel.app/$1",
-      "permanent": true
-    }
+    { "source": "/(.*)", "destination": "/" }
   ]
 }
