@@ -117,12 +117,12 @@ const menuItems: MenuItem[] = [
     href: '/orders',
     roles: ['super_admin', 'user']
   },
-  {
-    title: 'Sản phẩm',
-    icon: Package,
-    href: '/products',
-    roles: ['super_admin', 'user']
-  },
+  // {
+  //   title: 'Sản phẩm',
+  //   icon: Package,
+  //   href: '/products',
+  //   roles: ['super_admin', 'user']
+  // },
   {
     title: 'Quản lý tồn kho',
     icon: Warehouse,
