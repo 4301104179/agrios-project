@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Leaf } from 'lucide-react';
+import logoAgrios from '@/assets/logo_agrios.jpg';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -37,12 +38,13 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-4">
           <div className="flex justify-center">
-            <div className="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center">
+            {/* <div className="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center">
               <Leaf className="w-8 h-8 text-white" />
-            </div>
+            </div> */}
+            <img src={logoAgrios} alt="Logo Agrios" className="w-15 h-7 object-fill" />
           </div>
           <CardTitle className="text-2xl font-bold text-green-800">
-            Global Mind Agriculture
+            Agriculture One Stop Platform
           </CardTitle>
           <CardDescription className="text-green-600">
             Đăng nhập vào hệ thống quản trị

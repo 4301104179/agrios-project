@@ -2,6 +2,7 @@ import React, { ReactNode, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import logoAgrios from '../../assets/logo_agrios.jpg';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -151,11 +152,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         <Sidebar className="border-r border-green-200">
           <SidebarContent className="bg-green-50">
             <div className="p-4 border-b border-green-200">
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center">
-                  <Leaf className="w-4 h-4 text-white" />
-                </div>
-                <span className="font-bold text-green-800">Global Mind</span>
+              <div className="flex flex-col items-center space-x-2">
+              <img src={logoAgrios} alt="Logo Agrios" className="w-13 h-10 object-fill" />
+                {/* <div className="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center">
+                  
+                </div> */}
+                {/* <span className="font-bold text-green-800">Agriculture One Stop Platform</span> */}
+                <span className="font-bold text-green-800 whitespace-nowrap text-sm">Agriculture One Stop</span>
               </div>
             </div>
             

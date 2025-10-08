@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Users, Package, ShoppingCart, TrendingUp, Leaf, Sprout } from 'lucide-react';
 import { getRoleDisplayName } from '@/lib/auth';
+import logoAgrios from '@/assets/logo_agrios.jpg';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -72,9 +73,9 @@ export default function Dashboard() {
       {/* Welcome Section */}
       <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-lg p-6 text-white">
         <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+          {/* <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
             <Leaf className="w-6 h-6" />
-          </div>
+          </div> */}
           <div>
             <h1 className="text-2xl font-bold">
               Chào mừng, {user?.name}!
