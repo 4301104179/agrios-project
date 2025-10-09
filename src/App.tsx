@@ -17,6 +17,16 @@ import InventoryImport from './pages/InventoryImport';
 import InventoryExport from './pages/InventoryExport';
 import MedicineRequests from './pages/MedicineRequests';
 import EquipmentRequests from './pages/EquipmentRequests';
+import ServiceStations from './pages/ServiceStations';
+import ActivityAreaManagement from './pages/ActivityAreaManagement';
+import PermissionManagement from './pages/PermissionManagement';
+import AgriculturalServiceManagement from './pages/AgriculturalServiceManagement';
+import AgriculturalSuppliesManagement from './pages/AgriculturalSuppliesManagement';
+import AgriculturalEquipmentManagement from './pages/AgriculturalEquipmentManagement';
+import PricePolicy from './pages/PricePolicy';
+import CultivationProcessCatalog from './pages/CultivationProcessCatalog';
+import ReconciliationAndPayment from './pages/ReconciliationAndPayment';
+import News from './pages/News';
 import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient();
@@ -140,6 +150,86 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <EquipmentRequests />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/service-stations"
+        element={
+          <ProtectedRoute>
+            <ServiceStations />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/activity-areas"
+        element={
+          <ProtectedRoute>
+            <ActivityAreaManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/permissions"
+        element={
+          <ProtectedRoute>
+            <PermissionManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/agricultural-services"
+        element={
+          <ProtectedRoute>
+            <AgriculturalServiceManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/agricultural-supplies"
+        element={
+          <ProtectedRoute>
+            <AgriculturalSuppliesManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/agricultural-equipment"
+        element={
+          <ProtectedRoute>
+            <AgriculturalEquipmentManagement />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/price-policy"
+        element={
+          <ProtectedRoute>
+            <PricePolicy />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/cultivation-processes"
+        element={
+          <ProtectedRoute>
+            <CultivationProcessCatalog />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reconciliation-payment"
+        element={
+          <ProtectedRoute>
+            <ReconciliationAndPayment />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/news"
+        element={
+          <ProtectedRoute>
+            <News />
           </ProtectedRoute>
         }
       />

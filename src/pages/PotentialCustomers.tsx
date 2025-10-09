@@ -54,6 +54,7 @@ import {
   Edit,
   Trash2
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface PotentialCustomer {
   id: string;
@@ -162,6 +163,7 @@ const mockCustomers: PotentialCustomer[] = [
 const ITEMS_PER_PAGE = 5;
 
 export default function PotentialCustomers() {
+  const { user } = useAuth();
   const [customers, setCustomers] = useState<PotentialCustomer[]>(mockCustomers);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -178,6 +180,14 @@ export default function PotentialCustomers() {
     registrationDate: '',
     status: 'new' as PotentialCustomer['status']
   });
+
+  // Function to get investment area based on user role
+  const getInvestmentArea = (originalArea: string) => {
+    if (user?.role === 'user') {
+      return 'Tây Ninh';
+    }
+    return originalArea;
+  };
 
   const filteredCustomers = customers.filter(customer =>
     customer.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -227,7 +237,8 @@ export default function PotentialCustomers() {
   const handleAdd = () => {
     const newCustomer: PotentialCustomer = {
       id: Date.now().toString(),
-      ...formData
+      ...formData,
+      investmentArea: user?.role === 'user' ? 'Tây Ninh' : formData.investmentArea
     };
     setCustomers([...customers, newCustomer]);
     setIsAddDialogOpen(false);
@@ -241,7 +252,7 @@ export default function PotentialCustomers() {
       fullName: customer.fullName,
       phoneNumber: customer.phoneNumber,
       idNumber: customer.idNumber,
-      investmentArea: customer.investmentArea,
+      investmentArea: user?.role === 'user' ? 'Tây Ninh' : customer.investmentArea,
       agriculturalOfficer: customer.agriculturalOfficer,
       registrationDate: customer.registrationDate,
       status: customer.status
@@ -253,7 +264,11 @@ export default function PotentialCustomers() {
     if (editingCustomer) {
       setCustomers(customers.map(customer =>
         customer.id === editingCustomer.id
-          ? { ...customer, ...formData }
+          ? { 
+              ...customer, 
+              ...formData,
+              investmentArea: user?.role === 'user' ? 'Tây Ninh' : formData.investmentArea
+            }
           : customer
       ));
       setIsEditDialogOpen(false);
@@ -523,7 +538,7 @@ export default function PotentialCustomers() {
                   <TableCell>
                     <div className="flex items-center">
                       <MapPin className="w-3 h-3 mr-1 text-green-600" />
-                      {customer.investmentArea}
+                      {getInvestmentArea(customer.investmentArea)}
                     </div>
                   </TableCell>
                   <TableCell>{customer.agriculturalOfficer}</TableCell>

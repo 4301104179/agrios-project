@@ -43,7 +43,15 @@ import {
   ArrowUpFromLine,
   MessageSquare,
   Pill,
-  Wrench
+  Wrench,
+  Building2,
+  MapPin,
+  Shield,
+  Sprout,
+  DollarSign,
+  BookOpen,
+  Calculator,
+  Newspaper
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { getRoleDisplayName } from '@/lib/auth';
@@ -166,6 +174,66 @@ const menuItems: MenuItem[] = [
         roles: ['super_admin', 'user']
       }
     ]
+  },
+  {
+    title: 'Danh sách Trạm dịch vụ',
+    icon: Building2,
+    href: '/service-stations',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Quản lý khu vực hoạt động',
+    icon: MapPin,
+    href: '/activity-areas',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Quản lý phân quyền',
+    icon: Shield,
+    href: '/permissions',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Quản lý dịch vụ nông nghiệp',
+    icon: Sprout,
+    href: '/agricultural-services',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Quản lý vật tư nông nghiệp',
+    icon: Package,
+    href: '/agricultural-supplies',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Quản lý máy móc thiết bị nông nghiệp',
+    icon: Wrench,
+    href: '/agricultural-equipment',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Chính sách giá',
+    icon: DollarSign,
+    href: '/price-policy',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Danh mục quy trình canh tác',
+    icon: BookOpen,
+    href: '/cultivation-processes',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Đối soát và thanh toán',
+    icon: Calculator,
+    href: '/reconciliation-payment',
+    roles: ['super_admin']
+  },
+  {
+    title: 'Tin tức',
+    icon: Newspaper,
+    href: '/news',
+    roles: ['super_admin']
   },
   {
     title: 'Cài đặt',
