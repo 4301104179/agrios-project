@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  agrios-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    container_name: agrios-admin
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
