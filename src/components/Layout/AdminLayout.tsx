@@ -64,183 +64,150 @@ interface SubmenuItem {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   href: string;
-  roles: string[];
 }
 
 interface MenuItem {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   href?: string;
-  roles: string[];
   submenu?: SubmenuItem[];
 }
 
+// Simple menu configuration - no role-based filtering
 const menuItems: MenuItem[] = [
-  {
-    title: 'Dashboard',
-    icon: LayoutDashboard,
-    href: '/dashboard',
-    roles: ['super_admin', 'user']
-  },
+  // {
+  //   title: 'Dashboard',
+  //   icon: LayoutDashboard,
+  //   href: '/dashboard'
+  // },
   {
     title: 'Quản lý người dùng',
     icon: Users,
-    href: '/users',
-    roles: ['super_admin']
+    href: '/users'
   },
   {
     title: 'Quản lý khách hàng',
     icon: Users,
-    roles: ['super_admin', 'user'],
     submenu: [
       {
         title: 'Khách hàng tiềm năng',
         icon: UserPlus,
-        href: '/customers/potential',
-        roles: ['super_admin', 'user']
+        href: '/customers/potential'
       },
       {
         title: 'Khách hàng đầu tư',
         icon: TrendingUp,
-        href: '/customers/investment',
-        roles: ['super_admin', 'user']
+        href: '/customers/investment'
       }
     ]
   },
   {
     title: 'Quản lý nhà thầu',
     icon: Building,
-    href: '/contractors',
-    roles: ['super_admin', 'user']
+    href: '/contractors'
   },
   {
     title: 'Quản lý yêu cầu dịch vụ',
     icon: ClipboardList,
-    href: '/service-requests',
-    roles: ['super_admin', 'user']
+    href: '/service-requests'
   },
   {
     title: 'Quản lý đơn hàng',
     icon: ShoppingCart,
-    href: '/orders',
-    roles: ['super_admin', 'user']
+    href: '/orders'
   },
-  // {
-  //   title: 'Sản phẩm',
-  //   icon: Package,
-  //   href: '/products',
-  //   roles: ['super_admin', 'user']
-  // },
   {
     title: 'Quản lý tồn kho',
     icon: Warehouse,
-    roles: ['super_admin', 'user'],
     submenu: [
       {
         title: 'Tồn kho',
         icon: Warehouse,
-        href: '/inventory/stock',
-        roles: ['super_admin', 'user']
+        href: '/inventory/stock'
       },
       {
         title: 'Nhập kho',
         icon: ArrowDownToLine,
-        href: '/inventory/import',
-        roles: ['super_admin', 'user']
+        href: '/inventory/import'
       },
       {
         title: 'Xuất kho',
         icon: ArrowUpFromLine,
-        href: '/inventory/export',
-        roles: ['super_admin', 'user']
+        href: '/inventory/export'
       }
     ]
   },
   {
     title: 'Yêu cầu tư vấn',
     icon: MessageSquare,
-    roles: ['super_admin', 'user'],
     submenu: [
       {
         title: 'Yêu cầu mua thuốc',
         icon: Pill,
-        href: '/consultation/medicine-requests',
-        roles: ['super_admin', 'user']
+        href: '/consultation/medicine-requests'
       },
       {
         title: 'Yêu cầu mua mmtb nông nghiệp',
         icon: Wrench,
-        href: '/consultation/equipment-requests',
-        roles: ['super_admin', 'user']
+        href: '/consultation/equipment-requests'
       }
     ]
   },
   {
     title: 'Danh sách Trạm dịch vụ',
     icon: Building2,
-    href: '/service-stations',
-    roles: ['super_admin']
+    href: '/service-stations'
   },
   {
     title: 'Quản lý khu vực hoạt động',
     icon: MapPin,
-    href: '/activity-areas',
-    roles: ['super_admin']
+    href: '/activity-areas'
   },
   {
     title: 'Quản lý phân quyền',
     icon: Shield,
-    href: '/permissions',
-    roles: ['super_admin']
+    href: '/permissions'
   },
   {
     title: 'Quản lý dịch vụ nông nghiệp',
     icon: Sprout,
-    href: '/agricultural-services',
-    roles: ['super_admin']
+    href: '/agricultural-services'
   },
   {
     title: 'Quản lý vật tư nông nghiệp',
     icon: Package,
-    href: '/agricultural-supplies',
-    roles: ['super_admin']
+    href: '/agricultural-supplies'
   },
   {
     title: 'Quản lý máy móc thiết bị nông nghiệp',
     icon: Wrench,
-    href: '/agricultural-equipment',
-    roles: ['super_admin']
+    href: '/agricultural-equipment'
   },
   {
     title: 'Chính sách giá',
     icon: DollarSign,
-    href: '/price-policy',
-    roles: ['super_admin']
+    href: '/price-policy'
   },
   {
     title: 'Danh mục quy trình canh tác',
     icon: BookOpen,
-    href: '/cultivation-processes',
-    roles: ['super_admin']
+    href: '/cultivation-processes'
   },
   {
     title: 'Đối soát và thanh toán',
     icon: Calculator,
-    href: '/reconciliation-payment',
-    roles: ['super_admin']
+    href: '/reconciliation-payment'
   },
   {
     title: 'Tin tức',
     icon: Newspaper,
-    href: '/news',
-    roles: ['super_admin']
+    href: '/news'
   },
   {
     title: 'Cài đặt',
     icon: Settings,
-    href: '/settings',
-    roles: ['super_admin']
-  },
+    href: '/settings'
+  }
 ];
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
@@ -248,9 +215,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const location = useLocation();
   const [expandedMenus, setExpandedMenus] = useState<string[]>(['Quản lý khách hàng', 'Quản lý tồn kho', 'Yêu cầu tư vấn']);
 
-  const filteredMenuItems = menuItems.filter(item => 
-    user && item.roles.includes(user.role)
-  );
+  // Show all menus - no role-based filtering for now
+  const filteredMenuItems = menuItems;
 
   const toggleMenu = (menuTitle: string) => {
     setExpandedMenus(prev => 
@@ -307,9 +273,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                           
                           {expandedMenus.includes(item.title) && (
                             <div className="ml-6 mt-1 space-y-1">
-                              {item.submenu
-                                .filter(subItem => user && subItem.roles.includes(user.role))
-                                .map((subItem) => (
+                              {item.submenu?.map((subItem) => (
                                 <Link 
                                   key={subItem.href}
                                   to={subItem.href}

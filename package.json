@@ -6,7 +6,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint --quiet ./src",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "setup-env": "node scripts/setup-env.js",
+    "setup-env:win": "scripts/setup-env.bat"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

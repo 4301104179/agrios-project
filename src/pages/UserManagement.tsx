@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useAuth, User, UserRole } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/AuthContext';
+import type { User, UserRole } from '@/types/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,10 +36,9 @@ import {
   Trash2, 
   Users, 
   Search,
-  UserCheck,
-  UserX
+  UserCheck
 } from 'lucide-react';
-import { getRoleDisplayName, checkPermission } from '@/lib/auth';
+import { getRoleDisplayName } from '@/lib/auth';
 
 // Mock users data
 const mockUsers: User[] = [
@@ -47,24 +47,28 @@ const mockUsers: User[] = [
     email: 'admin@agriculture.com',
     name: 'Super Admin',
     role: 'super_admin',
+    permissions: ['all']
   },
   {
     id: '2',
     email: 'user@agriculture.com',
     name: 'Nhân viên Marketing',
     role: 'user',
+    permissions: ['read']
   },
   {
     id: '3',
     email: 'manager@agriculture.com',
     name: 'Quản lý Kho',
     role: 'user',
+    permissions: ['read', 'write']
   },
   {
     id: '4',
     email: 'sales@agriculture.com',
     name: 'Nhân viên Bán hàng',
     role: 'user',
+    permissions: ['read']
   },
 ];
 
@@ -78,20 +82,10 @@ export default function UserManagement() {
     name: '',
     email: '',
     role: 'user' as UserRole,
+    permissions: ['read'] as string[],
   });
 
-  // Check if current user has permission to manage users
-  if (!currentUser || !checkPermission(currentUser.role, 'super_admin')) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <UserX className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-900">Không có quyền truy cập</h3>
-          <p className="text-gray-600">Bạn không có quyền quản lý người dùng.</p>
-        </div>
-      </div>
-    );
-  }
+  // No permission check - allow all users to access
 
   const filteredUsers = users.filter(user =>
     user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -100,13 +94,13 @@ export default function UserManagement() {
 
   const handleAddUser = () => {
     setEditingUser(null);
-    setFormData({ name: '', email: '', role: 'user' });
+    setFormData({ name: '', email: '', role: 'user', permissions: ['read'] });
     setIsDialogOpen(true);
   };
 
   const handleEditUser = (user: User) => {
     setEditingUser(user);
-    setFormData({ name: user.name, email: user.email, role: user.role });
+    setFormData({ name: user.name, email: user.email, role: user.role as UserRole, permissions: user.permissions });
     setIsDialogOpen(true);
   };
 
@@ -142,7 +136,7 @@ export default function UserManagement() {
     setIsDialogOpen(false);
   };
 
-  const getRoleBadgeVariant = (role: UserRole) => {
+  const getRoleBadgeVariant = (role: string) => {
     return role === 'super_admin' ? 'default' : 'secondary';
   };
 

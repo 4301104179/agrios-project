@@ -1,36 +1,26 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { authService } from '@/services/api/auth';
+import type { ApiError } from '@/services/api/types';
 
-interface User {
+export interface User {
   id: string;
   email: string;
   name: string;
-  role: 'super_admin' | 'user';
+  role: string;
+  permissions: string[];
 }
+
+export type UserRole = 'super_admin' | 'user';
 
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   isLoading: boolean;
+  error: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Mock users for demo
-const mockUsers: User[] = [
-  {
-    id: '1',
-    email: 'admin@agriculture.com',
-    name: 'Admin',
-    role: 'super_admin'
-  },
-  {
-    id: '2',
-    email: 'user@agriculture.com',
-    name: 'User',
-    role: 'user'
-  }
-];
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -39,54 +29,91 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Check if user is already logged in
-    const savedUser = localStorage.getItem('user');
-    if (savedUser) {
+    const initializeAuth = async () => {
       try {
-        setUser(JSON.parse(savedUser));
+        if (authService.isAuthenticated()) {
+          const storedUser = authService.getStoredUser();
+          if (storedUser) {
+            setUser(storedUser);
+            // Optionally verify token with server
+            try {
+              const currentUser = await authService.getCurrentUser();
+              setUser(currentUser);
+            } catch (error) {
+              console.warn('Token verification failed, using stored user:', error);
+            }
+          }
+        }
       } catch (error) {
-        console.error('Error parsing saved user:', error);
-        localStorage.removeItem('user');
+        console.error('Error initializing auth:', error);
+        // Clear invalid auth data
+        authService.logout();
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setIsLoading(false);
+    };
+
+    initializeAuth();
   }, []);
 
   const login = async (email: string, password: string): Promise<boolean> => {
     setIsLoading(true);
+    setError(null);
     
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Mock authentication
-    const foundUser = mockUsers.find(u => u.email === email);
-    
-    if (foundUser && (
-      (email === 'admin@agriculture.com' && password === 'admin123') ||
-      (email === 'user@agriculture.com' && password === 'user123')
-    )) {
-      setUser(foundUser);
-      localStorage.setItem('user', JSON.stringify(foundUser));
+    try {
+      console.log('Starting login process...');
+      const response = await authService.login({
+        identifier: email,
+        password: password,
+      });
+      
+      console.log('Login response received:', response);
+      
+      // Update user state immediately
+      if (response.user) {
+        setUser(response.user);
+        console.log('User state updated:', response.user);
+      } else {
+        console.error('No user data in response');
+        setError('Không nhận được thông tin người dùng');
+        setIsLoading(false);
+        return false;
+      }
+      
       setIsLoading(false);
       return true;
+    } catch (error) {
+      console.error('Login error:', error);
+      const apiError = error as ApiError;
+      setError(apiError.message || 'Đăng nhập thất bại');
+      setIsLoading(false);
+      return false;
     }
-    
-    setIsLoading(false);
-    return false;
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('user');
+  const logout = async () => {
+    setIsLoading(true);
+    try {
+      await authService.logout();
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      setUser(null);
+      setError(null);
+      setIsLoading(false);
+    }
   };
 
   const value: AuthContextType = {
     user,
     login,
     logout,
-    isLoading
+    isLoading,
+    error
   };
 
   return (

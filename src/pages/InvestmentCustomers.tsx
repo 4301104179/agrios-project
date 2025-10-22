@@ -90,6 +90,15 @@ interface InvestmentCustomer {
     currentCrop: string;
     coordinates?: string;
   }[];
+  serviceUsageHistory?: {
+    time: string;
+    serviceType: string;
+    landPlot: string;
+    serviceItem: string;
+    contractor: string;
+    requestId: string;
+    value: string;
+  }[];
   // Thông tin tài chính
   totalInvestment?: number;
   paidAmount?: number;
@@ -169,6 +178,26 @@ const mockCustomers: InvestmentCustomer[] = [
         area: '2 ha',
         currentCrop: 'Mía',
         coordinates: 'Link'
+      }
+    ],
+    serviceUsageHistory: [
+      {
+        time: '07/10/2025 09:00',
+        serviceType: 'Làm đất',
+        landPlot: '342423',
+        serviceItem: 'Cày ngầm',
+        contractor: 'Ng Van A',
+        requestId: '3452342',
+        value: 'xxx.xxx đ'
+      },
+      {
+        time: '07/10/2025 09:00',
+        serviceType: 'Làm đất',
+        landPlot: '342423',
+        serviceItem: 'Bừa',
+        contractor: 'Ng Van B',
+        requestId: '54354242',
+        value: 'xxx.xxx đ'
       }
     ],
     totalInvestment: 500000000,
@@ -287,6 +316,26 @@ const mockCustomers: InvestmentCustomer[] = [
         area: '1.5 ha',
         currentCrop: 'Hồ tiêu',
         coordinates: 'Link'
+      }
+    ],
+    serviceUsageHistory: [
+      {
+        time: '15/09/2024 14:30',
+        serviceType: 'Chăm sóc cây trồng',
+        landPlot: '789123',
+        serviceItem: 'Bón phân',
+        contractor: 'Lê Thị Hương',
+        requestId: '4567891',
+        value: '2.500.000 đ'
+      },
+      {
+        time: '10/09/2024 08:15',
+        serviceType: 'Phun thuốc',
+        landPlot: '789124',
+        serviceItem: 'Phun thuốc trừ sâu',
+        contractor: 'Phạm Văn Cường',
+        requestId: '4567892',
+        value: '1.800.000 đ'
       }
     ],
     totalInvestment: 750000000,
@@ -1432,6 +1481,49 @@ export default function InvestmentCustomers() {
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* Thông tin tiếp cận */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg text-green-800">Thông tin tiếp cận</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex justify-between">
+                      <span className="font-medium text-gray-600">Khu vực canh tác:</span>
+                      <span className="text-gray-900">{selectedCustomer.cultivationArea || 'Chưa cập nhật'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium text-gray-600">Diện tích canh tác:</span>
+                      <span className="text-gray-900">{selectedCustomer.cultivationSize || 'Chưa cập nhật'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium text-gray-600">Loại cây canh tác:</span>
+                      <span className="text-gray-900">
+                        {selectedCustomer.cropTypes && selectedCustomer.cropTypes.length > 0 
+                          ? selectedCustomer.cropTypes.join(', ') 
+                          : 'Chưa cập nhật'
+                        }
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-medium text-gray-600">Kênh hợp tác nông nghiệp:</span>
+                      <span className="text-gray-900">{selectedCustomer.cooperationChannel || 'Chưa cập nhật'}</span>
+                    </div>
+                    <div className="flex items-center space-x-2 mt-4">
+                      <input 
+                        type="checkbox" 
+                        id="customerSkipped" 
+                        className="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-green-500"
+                        checked={false}
+                        readOnly
+                        disabled
+                      />
+                      <Label htmlFor="customerSkipped" className="text-sm font-medium text-gray-600">
+                        Khách hàng bỏ qua
+                      </Label>
+                    </div>
+                  </CardContent>
+                </Card>
               </TabsContent>
 
               <TabsContent value="financial-info" className="space-y-6">
@@ -1722,6 +1814,51 @@ export default function InvestmentCustomers() {
                           <TableRow>
                             <TableCell colSpan={6} className="text-center text-gray-500">
                               Chưa có thông tin thửa đất
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+
+                {/* Lịch sử sử dụng dịch vụ nông nghiệp */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg text-green-800">Lịch sử sử dụng dịch vụ nông nghiệp</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>STT</TableHead>
+                          <TableHead>Thời gian</TableHead>
+                          <TableHead>Loại dịch vụ</TableHead>
+                          <TableHead>Thửa đất</TableHead>
+                          <TableHead>Hạng mục dịch vụ</TableHead>
+                          <TableHead>Nhà thầu</TableHead>
+                          <TableHead>Mã yêu cầu</TableHead>
+                          <TableHead>Giá trị</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {selectedCustomer.serviceUsageHistory && selectedCustomer.serviceUsageHistory.length > 0 ? (
+                          selectedCustomer.serviceUsageHistory.map((service, index) => (
+                            <TableRow key={index}>
+                              <TableCell>{index + 1}</TableCell>
+                              <TableCell className="font-mono text-sm">{service.time}</TableCell>
+                              <TableCell>{service.serviceType}</TableCell>
+                              <TableCell className="font-mono">{service.landPlot}</TableCell>
+                              <TableCell>{service.serviceItem}</TableCell>
+                              <TableCell>{service.contractor}</TableCell>
+                              <TableCell className="font-mono text-sm">{service.requestId}</TableCell>
+                              <TableCell className="font-mono">{service.value}</TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell colSpan={8} className="text-center text-gray-500">
+                              Chưa có lịch sử sử dụng dịch vụ
                             </TableCell>
                           </TableRow>
                         )}

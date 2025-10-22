@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -12,24 +12,27 @@ import logoAgrios from '@/assets/logo_agrios.jpg';
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const { login, isLoading } = useAuth();
+  const { user, login, isLoading, error } = useAuth();
   const navigate = useNavigate();
+
+  // Auto redirect when user is logged in
+  useEffect(() => {
+    if (user) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
 
     if (!email || !password) {
-      setError('Vui lòng nhập đầy đủ thông tin');
       return;
     }
 
     const success = await login(email, password);
+    console.log(success);
     if (success) {
       navigate('/dashboard');
-    } else {
-      setError('Email hoặc mật khẩu không đúng');
     }
   };
 
@@ -61,6 +64,7 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="border-green-200 focus:border-green-500"
+                required
               />
             </div>
             <div className="space-y-2">
@@ -72,6 +76,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="border-green-200 focus:border-green-500"
+                required
               />
             </div>
             {error && (
@@ -98,8 +103,8 @@ export default function Login() {
           </form>
           <div className="mt-6 text-sm text-green-600 space-y-2">
             <p className="font-semibold">Tài khoản demo:</p>
-            <p>Super Admin: admin@agriculture.com / admin123</p>
-            <p>Nhân viên: user@agriculture.com / user123</p>
+            <p>Super Admin: admin@agriculture.com / Admin123</p>
+            <p>Nhân viên: user@agriculture.com / User@123</p>
           </div>
         </CardContent>
       </Card>
