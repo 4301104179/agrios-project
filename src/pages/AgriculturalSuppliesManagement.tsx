@@ -1510,213 +1510,166 @@ export default function AgriculturalSuppliesManagement() {
           </div>
         </div>
 
-        {/* Product Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {currentProducts.map((product) => (
-            <Card
-              key={product.id}
-              className="group hover:shadow-xl transition-all duration-300 border-0 bg-white overflow-hidden relative"
-            >
-              {/* Product Image */}
-              <div className="relative h-48 overflow-hidden">
-                <img
-                  src={product.thumbnail}
-                  alt={product.name}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                {/* Status Badge */}
-                <div className="absolute top-3 left-3">
-                  {getStatusBadge(product.status)}
-                </div>
-
-                {/* Product Type Badge */}
-                <div className="absolute top-3 right-3">
-                  {getProductTypeBadge(product.product_type)}
-                </div>
-
-                {/* Quick Actions Overlay */}
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center space-x-2">
-                  <Button
-                    size="sm"
-                    onClick={() => handleViewDetail(product)}
-                    className="bg-white/90 hover:bg-white text-green-700 hover:text-green-800"
-                  >
-                    <Eye className="w-4 h-4 mr-1" />
-                    Xem
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="bg-white/90 hover:bg-white text-blue-700 hover:text-blue-800"
-                    onClick={() => openEditDialog(product)}
-                  >
-                    <Edit className="w-4 h-4 mr-1" />
-                    Sửa
-                  </Button>
-                </div>
-              </div>
-
-              {/* Product Info */}
-              <CardContent className="p-4 space-y-3">
-                {/* Category */}
-                <div className="flex items-center justify-between">
-                  <Badge
-                    variant="outline"
-                    className="text-xs text-green-700 border-green-200 bg-green-50"
-                  >
-                    {getCategoryName(product.category_id)}
-                  </Badge>
-                  <div className="flex items-center text-xs text-gray-500">
-                    <Star className="w-3 h-3 mr-1 fill-yellow-400 text-yellow-400" />
-                    {product.details.rating_average || 0}
-                  </div>
-                </div>
-
-                {/* Product Name */}
-                <h3
-                  className="font-semibold text-gray-900 group-hover:text-green-700 transition-colors duration-200 overflow-hidden text-ellipsis whitespace-nowrap"
-                  title={product.name}
-                >
-                  {product.name}
-                </h3>
-
-                {/* SKU */}
-                <p className="text-xs text-gray-500 font-mono bg-gray-50 px-2 py-1 rounded">
-                  {product.sku}
-                </p>
-
-                {/* Price */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-green-700">
-                      {formatPrice(product.price_retail.sale_price)}
-                    </span>
-                    {product.price_retail.price !==
-                      product.price_retail.sale_price && (
-                      <span className="text-sm text-gray-500 line-through">
-                        {formatPrice(product.price_retail.price)}
-                      </span>
-                    )}
-                  </div>
-                  {product.price_retail.price !==
-                    product.price_retail.sale_price && (
-                    <div className="text-xs text-red-600 font-medium">
-                      Giảm{" "}
-                      {Math.round(
-                        (1 -
-                          parseInt(product.price_retail.sale_price) /
-                            parseInt(product.price_retail.price)) *
-                          100
-                      )}
-                      %
+        {/* Product Table */}
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-gray-50">
+                <TableHead className="w-20">Hình ảnh</TableHead>
+                <TableHead>Tên sản phẩm</TableHead>
+                <TableHead>SKU</TableHead>
+                <TableHead>Danh mục</TableHead>
+                <TableHead>Loại</TableHead>
+                <TableHead>Giá bán</TableHead>
+                <TableHead>Đơn vị</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead className="w-32">Thao tác</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {currentProducts.map((product) => (
+                <TableRow key={product.id} className="hover:bg-gray-50">
+                  {/* Hình ảnh */}
+                  <TableCell>
+                    <div className="w-16 h-16 rounded-lg overflow-hidden border border-gray-200">
+                      <img
+                        src={product.thumbnail}
+                        alt={product.name}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
-                  )}
-                </div>
-
-                {/* Unit */}
-                <div className="flex items-center justify-between text-sm text-gray-600">
-                  <span>Đơn vị: {product.unit_of_measure}</span>
-                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                    {product.selling_type === 1 ? "Bán lẻ" : "Bán buôn"}
-                  </span>
-                </div>
-
-                {/* Stats */}
-                <div className="flex items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-100">
-                  <div className="flex items-center space-x-3">
-                    <span className="flex items-center">
-                      <Eye className="w-3 h-3 mr-1" />
-                      {product.details.view_count}
+                  </TableCell>
+                  
+                  {/* Tên sản phẩm */}
+                  <TableCell>
+                    <div className="max-w-xs">
+                      <p className="font-medium text-gray-900 truncate" title={product.name}>
+                        {product.name}
+                      </p>
+                    </div>
+                  </TableCell>
+                  
+                  {/* SKU */}
+                  <TableCell>
+                    <span className="text-sm text-gray-600 font-mono">
+                      {product.sku}
                     </span>
-                    <span className="flex items-center">
-                      <ShoppingCart className="w-3 h-3 mr-1" />
-                      {product.details.order_count}
+                  </TableCell>
+                  
+                  {/* Danh mục */}
+                  <TableCell>
+                    <Badge
+                      variant="outline"
+                      className="text-green-700 border-green-200 bg-green-50"
+                    >
+                      {getCategoryName(product.category_id)}
+                    </Badge>
+                  </TableCell>
+                  
+                  {/* Loại */}
+                  <TableCell>
+                    {getProductTypeBadge(product.product_type)}
+                  </TableCell>
+                  
+                  {/* Giá bán */}
+                  <TableCell>
+                    <div className="font-semibold text-green-700">
+                      {formatPrice(product.price_retail.sale_price)}
+                    </div>
+                  </TableCell>
+                  
+                  {/* Đơn vị */}
+                  <TableCell>
+                    <span className="text-sm text-gray-600">
+                      {product.unit_of_measure}
                     </span>
-                  </div>
-                  <span className="text-green-600 font-medium">
-                    {product.details.rating_count} đánh giá
-                  </span>
-                </div>
-              </CardContent>
-
-              {/* Action Buttons */}
-              <div className="px-4 pb-4">
-                <div className="flex space-x-2">
-                  <Button
-                    size="sm"
-                    onClick={() => handleViewDetail(product)}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    <Eye className="w-4 h-4 mr-1" />
-                    Chi tiết
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-blue-600 hover:text-blue-700 border-blue-200 hover:border-blue-300"
-                    onClick={() => openEditDialog(product)}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
+                  </TableCell>
+                  
+                  {/* Trạng thái */}
+                  <TableCell>
+                    {getStatusBadge(product.status)}
+                  </TableCell>
+                  
+                  {/* Thao tác */}
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
                       <Button
                         size="sm"
                         variant="outline"
-                        className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
+                        onClick={() => handleViewDetail(product)}
+                        className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 border-blue-200 hover:border-blue-300"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Eye className="w-4 h-4" />
                       </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Bạn có chắc chắn muốn xóa sản phẩm "{product.name}"?
-                          Hành động này không thể hoàn tác.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => handleDelete(product.id)}
-                          className="bg-red-600 hover:bg-red-700"
-                        >
-                          Xóa
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </div>
-            </Card>
-          ))}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openEditDialog(product)}
+                        className="h-8 w-8 p-0 text-green-600 hover:text-green-700 border-green-200 hover:border-green-300"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 w-8 p-0 text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Bạn có chắc chắn muốn xóa sản phẩm "{product.name}"?
+                              Hành động này không thể hoàn tác.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Hủy</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(product.id)}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Xóa
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
 
         {/* Empty State */}
         {currentProducts.length === 0 && (
-          <div className="text-center py-12">
-            <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              Không tìm thấy sản phẩm
-            </h3>
-            <p className="text-gray-500 mb-4">
-              Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm
-            </p>
-            <Button
-              onClick={() => {
-                setSearchInput("");
-                setSearchTerm("");
-                setCategoryFilter("all");
-                setStatusFilter("all");
-                setCurrentPage(1);
-              }}
-              variant="outline"
-            >
-              Xóa bộ lọc
-            </Button>
+          <div className="bg-white rounded-lg border border-gray-200">
+            <div className="text-center py-12">
+              <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                Không tìm thấy sản phẩm
+              </h3>
+              <p className="text-gray-500 mb-4">
+                Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm
+              </p>
+              <Button
+                onClick={() => {
+                  setSearchInput("");
+                  setSearchTerm("");
+                  setCategoryFilter("all");
+                  setStatusFilter("all");
+                  setCurrentPage(1);
+                }}
+                variant="outline"
+              >
+                Xóa bộ lọc
+              </Button>
+            </div>
           </div>
         )}
 
