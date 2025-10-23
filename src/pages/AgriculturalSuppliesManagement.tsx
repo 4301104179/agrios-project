@@ -82,7 +82,7 @@ import type {
   ProductImage,
 } from "@/services/api/product";
 
-const ITEMS_PER_PAGE = 100;
+const ITEMS_PER_PAGE = 10;
 
 // Hard-coded categories
 const CATEGORIES = [
@@ -154,10 +154,9 @@ export default function AgriculturalSuppliesManagement() {
       const response = await productService.getProducts(params);
       console.log("response", response);
       setProducts(response?.data?.items);
-      setTotalItems(response.total);
-      setTotalPages(Math.ceil(response.total / ITEMS_PER_PAGE));
+      setTotalItems(response?.data?.total);
+      setTotalPages(Math.ceil(response?.data?.total / ITEMS_PER_PAGE));
 
-      console.log("Products loaded:", response);
     } catch (err) {
       console.error("Error loading products:", err);
       setError("Không thể tải danh sách sản phẩm");
@@ -1574,7 +1573,7 @@ export default function AgriculturalSuppliesManagement() {
                   {/* Giá bán */}
                   <TableCell>
                     <div className="font-semibold text-green-700">
-                      {formatPrice(product.price_retail.sale_price)}
+                      {formatPrice(product?.price_retail?.sale_price || 0)}
                     </div>
                   </TableCell>
                   
@@ -1675,50 +1674,38 @@ export default function AgriculturalSuppliesManagement() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="mt-8">
+          <div className="mt-6">
             <Pagination>
               <PaginationContent>
                 <PaginationItem>
-                  <PaginationPrevious
+                  <PaginationPrevious 
                     onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                    className={
-                      currentPage === 1
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer hover:bg-green-50"
-                    }
+                    className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                   />
                 </PaginationItem>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <PaginationItem key={page}>
-                      <PaginationLink
-                        onClick={() => setCurrentPage(page)}
-                        isActive={currentPage === page}
-                        className="cursor-pointer hover:bg-green-50 data-[active]:bg-green-600 data-[active]:text-white"
-                      >
-                        {page}
-                      </PaginationLink>
-                    </PaginationItem>
-                  )
-                )}
-
+                
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      onClick={() => setCurrentPage(page)}
+                      isActive={currentPage === page}
+                      className="cursor-pointer"
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+                
                 <PaginationItem>
-                  <PaginationNext
-                    onClick={() =>
-                      setCurrentPage(Math.min(totalPages, currentPage + 1))
-                    }
-                    className={
-                      currentPage === totalPages
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer hover:bg-green-50"
-                    }
+                  <PaginationNext 
+                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                    className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                   />
                 </PaginationItem>
               </PaginationContent>
             </Pagination>
-
-            <div className="text-sm text-green-600 mt-4 text-center bg-green-50 py-2 px-4 rounded-lg">
+            
+            <div className="text-sm text-green-600 mt-2 text-center">
               Hiển thị {(currentPage - 1) * ITEMS_PER_PAGE + 1} -{" "}
               {Math.min(currentPage * ITEMS_PER_PAGE, totalItems)} trong tổng số{" "}
               {totalItems} sản phẩm

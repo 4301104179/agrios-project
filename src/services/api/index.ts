@@ -6,4 +6,5 @@ export type * from './types';
 export { authService } from './auth';
 export { userService } from './user';
 export { productService } from './product';
+export { articleService } from './article';
 export { testService } from './test';

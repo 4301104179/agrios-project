@@ -26,6 +26,7 @@ import AgriculturalEquipmentManagement from './pages/AgriculturalEquipmentManage
 import PricePolicy from './pages/PricePolicy';
 import CultivationProcessCatalog from './pages/CultivationProcessCatalog';
 import ReconciliationAndPayment from './pages/ReconciliationAndPayment';
+import ArticleManagement from './pages/ArticleManagement';
 import News from './pages/News';
 import NotFound from './pages/NotFound';
 
@@ -222,6 +223,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <ReconciliationAndPayment />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/articles"
+        element={
+          <ProtectedRoute>
+            <ArticleManagement />
           </ProtectedRoute>
         }
       />

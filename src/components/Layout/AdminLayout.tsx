@@ -51,6 +51,7 @@ import {
   DollarSign,
   BookOpen,
   Calculator,
+  FileText,
   Newspaper
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -197,6 +198,11 @@ const menuItems: MenuItem[] = [
     title: 'Đối soát và thanh toán',
     icon: Calculator,
     href: '/reconciliation-payment'
+  },
+  {
+    title: 'Quản lý bài viết',
+    icon: FileText,
+    href: '/articles'
   },
   {
     title: 'Tin tức',
