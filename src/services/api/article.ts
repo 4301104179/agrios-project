@@ -56,6 +56,34 @@ export interface ArticleDetail {
   };
 }
 
+export interface CreateArticleRequest {
+  title: string;
+  slug: string;
+  content: string;
+  short: string;
+  thumbnail: string;
+  status: 'draft' | 'published' | 'archived';
+  author: string;
+  lang: string;
+  metadata: Record<string, unknown>;
+  tag_ids: number[];
+  category_ids: number[];
+}
+
+export interface CreateArticleFormData {
+  title: string;
+  slug: string;
+  content: string;
+  short: string;
+  thumbnail: string;
+  status: 'draft' | 'published' | 'archived';
+  author: string;
+  lang: string;
+  metadata: Record<string, unknown>;
+  categories: string[];
+  tags: string[];
+}
+
 export interface UpdateArticleRequest {
   title: string;
   slug: string;
@@ -66,21 +94,22 @@ export interface UpdateArticleRequest {
   author: string;
   lang: string;
   metadata: Record<string, unknown>;
-  categories: Array<{
-    id: string;
-    name: string;
-    slug: string;
-    description: string;
-    rank: number;
-    metadata: Record<string, unknown>;
-  }>;
-  tags: Array<{
-    id: string;
-    name: string;
-    slug: string;
-    rank: number;
-    metadata: Record<string, unknown>;
-  }>;
+  tag_ids: number[];
+  category_ids: number[];
+}
+
+export interface UpdateArticleFormData {
+  title: string;
+  slug: string;
+  content: string;
+  short: string;
+  thumbnail: string;
+  status: 'draft' | 'published' | 'archived';
+  author: string;
+  lang: string;
+  metadata: Record<string, unknown>;
+  categories: string[];
+  tags: string[];
 }
 
 export const articleService = {
@@ -112,7 +141,7 @@ export const articleService = {
   },
 
   // Create new article
-  async createArticle(articleData: Partial<Article>): Promise<Article> {
+  async createArticle(articleData: CreateArticleRequest): Promise<Article> {
     const response = await apiClient.post('/articles', articleData);
     const result = handleApiResponse(response);
     return result.data;

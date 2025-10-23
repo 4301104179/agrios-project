@@ -181,7 +181,7 @@ class ProductService {
   async searchProducts(query: string, params?: PaginationParams): Promise<ProductsResponse> {
     const searchParams = {
       ...params,
-      q: query,
+      search: query,
     };
     const response = await apiClient.get<ProductsResponse>(`${this.basePath}/search`, searchParams);
     return response.data;

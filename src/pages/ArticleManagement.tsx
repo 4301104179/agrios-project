@@ -70,7 +70,7 @@ import {
   Heart,
 } from "lucide-react";
 import { articleService } from "@/services/api";
-import type { Article, ArticlesResponse, ArticleDetail, UpdateArticleRequest } from "@/services/api/article";
+import type { Article, ArticlesResponse, ArticleDetail, UpdateArticleRequest, CreateArticleRequest, UpdateArticleFormData, CreateArticleFormData } from "@/services/api/article";
 import ArticleEditor from "@/components/ArticleEditor";
 import TinyMCEEditor from "@/components/TinyMCEEditor";
 import SimpleTinyMCEEditor from "@/components/SimpleTinyMCEEditor";
@@ -79,10 +79,21 @@ import FallbackEditor from "@/components/FallbackEditor";
 
 const ITEMS_PER_PAGE = 10;
 
+// Hard-coded options for categories and tags
+const CATEGORY_OPTIONS = [
+  { value: 1, label: "Khuyến nông-lâm-ngư" },
+  { value: 2, label: "Khuyến nông" }
+];
+
+const TAG_OPTIONS = [
+  { value: 1, label: "Nông nghiệp" }
+];
+
 export default function ArticleManagement() {
   const { toast } = useToast();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -92,8 +103,9 @@ export default function ArticleManagement() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
-  const [editFormData, setEditFormData] = useState<UpdateArticleRequest>({
+  const [editFormData, setEditFormData] = useState<UpdateArticleFormData>({
     title: '',
     slug: '',
     content: '',
@@ -107,14 +119,46 @@ export default function ArticleManagement() {
     tags: []
   });
 
-  // Load articles
-  const loadArticles = useCallback(async () => {
+  const [createFormData, setCreateFormData] = useState<CreateArticleFormData>({
+    title: '',
+    slug: '',
+    content: '',
+    short: '',
+    thumbnail: '',
+    status: 'draft',
+    author: '',
+    lang: 'VI',
+    metadata: {},
+    categories: [],
+    tags: []
+  });
+
+  // Helper functions for name/ID conversion
+  const convertNamesToIds = (names: string[]): number[] => {
+    return names.map(name => {
+      const category = CATEGORY_OPTIONS.find(opt => opt.label === name);
+      const tag = TAG_OPTIONS.find(opt => opt.label === name);
+      return category?.value || tag?.value || 1;
+    });
+  };
+
+  const convertIdsToNames = (ids: number[]): string[] => {
+    return ids.map(id => {
+      const category = CATEGORY_OPTIONS.find(opt => opt.value === id);
+      const tag = TAG_OPTIONS.find(opt => opt.value === id);
+      return category?.label || tag?.label || `Unknown ${id}`;
+    });
+  };
+
+  // Load articles (initial load and pagination) - without searchTerm
+  const loadArticles = useCallback(async (isInitialLoad = false) => {
     try {
-      setLoading(true);
+      if (isInitialLoad) {
+        setLoading(true);
+      }
       const params = {
         page: currentPage,
         size: ITEMS_PER_PAGE,
-        ...(searchTerm && { search: searchTerm }),
         ...(statusFilter !== "all" && { status: statusFilter }),
         ...(categoryFilter !== "all" && { category: categoryFilter }),
       };
@@ -129,22 +173,67 @@ export default function ArticleManagement() {
       setError("Không thể tải danh sách bài viết");
       setArticles([]);
     } finally {
-      setLoading(false);
+      if (isInitialLoad) {
+        setLoading(false);
+      }
     }
-  }, [currentPage, searchTerm, statusFilter, categoryFilter]);
+  }, [currentPage, statusFilter, categoryFilter]);
 
+  // Search articles (without blocking UI)
+  const searchArticles = useCallback(async () => {
+    try {
+      setSearchLoading(true);
+      const params = {
+        page: 1, // Reset to first page when searching
+        size: ITEMS_PER_PAGE,
+        ...(searchTerm && { search: searchTerm }),
+        ...(statusFilter !== "all" && { status: statusFilter }),
+        ...(categoryFilter !== "all" && { category: categoryFilter }),
+      };
+
+      const response = await articleService.getArticles(params);
+      console.log("Search response:", response);
+      setArticles(response.data.data.items);
+      setTotalItems(response.data.data.total);
+      setTotalPages(Math.ceil(response.data.data.total / ITEMS_PER_PAGE));
+      setCurrentPage(1); // Reset to first page
+    } catch (err) {
+      console.error("Error searching articles:", err);
+      setError("Không thể tìm kiếm bài viết");
+      setArticles([]);
+    } finally {
+      setSearchLoading(false);
+    }
+  }, [searchTerm, statusFilter, categoryFilter]);
+
+  // Initial load
   useEffect(() => {
-    loadArticles();
-  }, [loadArticles]);
+    loadArticles(true);
+  }, []);
 
-  // Debounced search
+  // Load articles when filters change (not search)
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearchTerm(searchTerm);
-    }, 500);
+    if (statusFilter !== "all" || categoryFilter !== "all") {
+      loadArticles(false);
+    }
+  }, [statusFilter, categoryFilter, loadArticles]);
 
-    return () => clearTimeout(timer);
-  }, [searchTerm]);
+  // Load articles when page changes
+  useEffect(() => {
+    if (currentPage > 1) {
+      loadArticles(false);
+    }
+  }, [currentPage, loadArticles]);
+
+  // Search effect - only trigger when searchTerm changes
+  useEffect(() => {
+    if (searchTerm !== "") {
+      searchArticles();
+    } else {
+      // If search is cleared, reload all articles without loading state
+      loadArticles(false);
+    }
+  }, [searchTerm, searchArticles, loadArticles]);
 
   const handleViewDetail = async (article: Article) => {
     try {
@@ -171,7 +260,7 @@ export default function ArticleManagement() {
       console.log("Article detail for edit:", articleDetail);
       const articleData = articleDetail.data.data.article;
       
-      // Populate form data
+      // Populate form data - keep names for display
       setEditFormData({
         title: articleData.title,
         slug: articleData.slug,
@@ -182,8 +271,8 @@ export default function ArticleManagement() {
         author: articleData.author,
         lang: articleData.lang,
         metadata: articleData.metadata,
-        categories: articleData.categories,
-        tags: articleData.tags
+        categories: articleData.categories.map(cat => cat.name),
+        tags: articleData.tags.map(tag => tag.name)
       });
       
       setSelectedArticle(articleData);
@@ -205,8 +294,22 @@ export default function ArticleManagement() {
     
     try {
       setLoading(true);
-      console.log("Saving article with data:", editFormData);
-      const updatedArticle = await articleService.updateArticle(selectedArticle.id, editFormData);
+      // Convert form data to API format
+      const apiData: UpdateArticleRequest = {
+        title: editFormData.title,
+        slug: editFormData.slug,
+        content: editFormData.content,
+        short: editFormData.short,
+        thumbnail: editFormData.thumbnail,
+        status: editFormData.status,
+        author: editFormData.author,
+        lang: editFormData.lang,
+        metadata: editFormData.metadata,
+        category_ids: convertNamesToIds(editFormData.categories),
+        tag_ids: convertNamesToIds(editFormData.tags)
+      };
+      console.log("Saving article with data:", apiData);
+      const updatedArticle = await articleService.updateArticle(selectedArticle.id, apiData);
       console.log("Updated article response:", updatedArticle);
       
       toast({
@@ -215,7 +318,7 @@ export default function ArticleManagement() {
       });
       
       setIsEditDialogOpen(false);
-      loadArticles();
+      loadArticles(false);
     } catch (err) {
       console.error("Error updating article:", err);
       toast({
@@ -235,7 +338,7 @@ export default function ArticleManagement() {
         title: "Thành công",
         description: "Xóa bài viết thành công",
       });
-      loadArticles();
+      loadArticles(false);
     } catch (err) {
       console.error("Error deleting article:", err);
       toast({
@@ -243,6 +346,60 @@ export default function ArticleManagement() {
         description: "Không thể xóa bài viết",
         variant: "destructive",
       });
+    }
+  };
+
+  const handleCreateArticle = async () => {
+    try {
+      setLoading(true);
+      // Convert form data to API format
+      const apiData: CreateArticleRequest = {
+        title: createFormData.title,
+        slug: createFormData.slug,
+        content: createFormData.content,
+        short: createFormData.short,
+        thumbnail: createFormData.thumbnail,
+        status: createFormData.status,
+        author: createFormData.author,
+        lang: createFormData.lang,
+        metadata: createFormData.metadata,
+        category_ids: convertNamesToIds(createFormData.categories),
+        tag_ids: convertNamesToIds(createFormData.tags)
+      };
+      console.log("Creating article with data:", apiData);
+      const newArticle = await articleService.createArticle(apiData);
+      console.log("Created article response:", newArticle);
+      
+      toast({
+        title: "Thành công",
+        description: "Tạo bài viết thành công",
+      });
+      
+      setIsCreateDialogOpen(false);
+      // Reset form
+      setCreateFormData({
+        title: '',
+        slug: '',
+        content: '',
+        short: '',
+        thumbnail: '',
+        status: 'draft',
+        author: '',
+        lang: 'VI',
+        metadata: {},
+        categories: [],
+        tags: []
+      });
+      loadArticles(false);
+    } catch (err) {
+      console.error("Error creating article:", err);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tạo bài viết",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -300,7 +457,10 @@ export default function ArticleManagement() {
           </h1>
           <p className="text-green-600">Quản lý và theo dõi các bài viết trong hệ thống</p>
         </div>
-        <Button className="bg-green-600 hover:bg-green-700">
+        <Button 
+          className="bg-green-600 hover:bg-green-700"
+          onClick={() => setIsCreateDialogOpen(true)}
+        >
           <Plus className="w-4 h-4 mr-2" />
           Thêm bài viết
         </Button>
@@ -322,6 +482,11 @@ export default function ArticleManagement() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 border-green-200"
                 />
+                {searchLoading && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex gap-4">
@@ -819,17 +984,27 @@ export default function ArticleManagement() {
             <div>
               <Label>Danh mục</Label>
               <div className="space-y-2">
-                {editFormData.categories.map((category, index) => (
+                {editFormData.categories.map((categoryName, index) => (
                   <div key={index} className="flex items-center space-x-2">
-                    <Input
-                      value={category.name}
-                      onChange={(e) => {
+                    <Select
+                      value={categoryName}
+                      onValueChange={(value) => {
                         const newCategories = [...editFormData.categories];
-                        newCategories[index] = {...category, name: e.target.value};
+                        newCategories[index] = value;
                         setEditFormData({...editFormData, categories: newCategories});
                       }}
-                      placeholder="Tên danh mục"
-                    />
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn danh mục" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORY_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.label}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Button
                       size="sm"
                       variant="outline"
@@ -848,14 +1023,7 @@ export default function ArticleManagement() {
                   onClick={() => {
                     setEditFormData({
                       ...editFormData,
-                      categories: [...editFormData.categories, {
-                        id: '',
-                        name: '',
-                        slug: '',
-                        description: '',
-                        rank: editFormData.categories.length + 1,
-                        metadata: {}
-                      }]
+                      categories: [...editFormData.categories, '']
                     });
                   }}
                 >
@@ -869,17 +1037,27 @@ export default function ArticleManagement() {
             <div>
               <Label>Tags</Label>
               <div className="space-y-2">
-                {editFormData.tags.map((tag, index) => (
+                {editFormData.tags.map((tagName, index) => (
                   <div key={index} className="flex items-center space-x-2">
-                    <Input
-                      value={tag.name}
-                      onChange={(e) => {
+                    <Select
+                      value={tagName}
+                      onValueChange={(value) => {
                         const newTags = [...editFormData.tags];
-                        newTags[index] = {...tag, name: e.target.value};
+                        newTags[index] = value;
                         setEditFormData({...editFormData, tags: newTags});
                       }}
-                      placeholder="Tên tag"
-                    />
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn tag" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TAG_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.label}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Button
                       size="sm"
                       variant="outline"
@@ -898,13 +1076,7 @@ export default function ArticleManagement() {
                   onClick={() => {
                     setEditFormData({
                       ...editFormData,
-                      tags: [...editFormData.tags, {
-                        id: '',
-                        name: '',
-                        slug: '',
-                        rank: editFormData.tags.length + 1,
-                        metadata: {}
-                      }]
+                      tags: [...editFormData.tags, '']
                     });
                   }}
                 >
@@ -925,6 +1097,225 @@ export default function ArticleManagement() {
               disabled={loading}
             >
               {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Article Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-green-800">Tạo bài viết mới</DialogTitle>
+            <DialogDescription>
+              Thêm bài viết mới vào hệ thống
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Basic Information */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="create-title">Tiêu đề *</Label>
+                <Input
+                  id="create-title"
+                  value={createFormData.title}
+                  onChange={(e) => setCreateFormData({...createFormData, title: e.target.value})}
+                  placeholder="Nhập tiêu đề bài viết"
+                />
+              </div>
+              <div>
+                <Label htmlFor="create-slug">Slug *</Label>
+                <Input
+                  id="create-slug"
+                  value={createFormData.slug}
+                  onChange={(e) => setCreateFormData({...createFormData, slug: e.target.value})}
+                  placeholder="slug-bai-viet"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="create-author">Tác giả *</Label>
+                <Input
+                  id="create-author"
+                  value={createFormData.author}
+                  onChange={(e) => setCreateFormData({...createFormData, author: e.target.value})}
+                  placeholder="Tên tác giả"
+                />
+              </div>
+              <div>
+                <Label htmlFor="create-status">Trạng thái</Label>
+                <Select 
+                  value={createFormData.status} 
+                  onValueChange={(value: 'draft' | 'published' | 'archived') => 
+                    setCreateFormData({...createFormData, status: value})
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Bản nháp</SelectItem>
+                    <SelectItem value="published">Đã xuất bản</SelectItem>
+                    <SelectItem value="archived">Đã lưu trữ</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="create-short">Tóm tắt</Label>
+              <Input
+                id="create-short"
+                value={createFormData.short}
+                onChange={(e) => setCreateFormData({...createFormData, short: e.target.value})}
+                placeholder="Mô tả ngắn gọn về bài viết"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="create-thumbnail">Hình ảnh đại diện</Label>
+              <Input
+                id="create-thumbnail"
+                value={createFormData.thumbnail}
+                onChange={(e) => setCreateFormData({...createFormData, thumbnail: e.target.value})}
+                placeholder="URL hình ảnh"
+              />
+            </div>
+
+            {/* WYSIWYG Content Editor */}
+            <div>
+              <Label htmlFor="create-content">Nội dung *</Label>
+              <FallbackEditor
+                value={createFormData.content}
+                onChange={(content) => setCreateFormData({...createFormData, content})}
+                height={500}
+                placeholder="Nhập nội dung bài viết..."
+              />
+              <p className="text-sm text-gray-500 mt-2">
+                Sử dụng thanh công cụ để định dạng nội dung. Hỗ trợ chèn hình ảnh, liên kết, danh sách và nhiều tính năng khác.
+              </p>
+            </div>
+
+            {/* Categories */}
+            <div>
+              <Label>Danh mục</Label>
+              <div className="space-y-2">
+                {createFormData.categories.map((categoryName, index) => (
+                  <div key={index} className="flex items-center space-x-2">
+                    <Select
+                      value={categoryName}
+                      onValueChange={(value) => {
+                        const newCategories = [...createFormData.categories];
+                        newCategories[index] = value;
+                        setCreateFormData({...createFormData, categories: newCategories});
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn danh mục" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORY_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.label}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const newCategories = createFormData.categories.filter((_, i) => i !== index);
+                        setCreateFormData({...createFormData, categories: newCategories});
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setCreateFormData({
+                      ...createFormData,
+                      categories: [...createFormData.categories, '']
+                    });
+                  }}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Thêm danh mục
+                </Button>
+              </div>
+            </div>
+
+            {/* Tags */}
+            <div>
+              <Label>Tags</Label>
+              <div className="space-y-2">
+                {createFormData.tags.map((tagName, index) => (
+                  <div key={index} className="flex items-center space-x-2">
+                    <Select
+                      value={tagName}
+                      onValueChange={(value) => {
+                        const newTags = [...createFormData.tags];
+                        newTags[index] = value;
+                        setCreateFormData({...createFormData, tags: newTags});
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn tag" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TAG_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.label}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const newTags = createFormData.tags.filter((_, i) => i !== index);
+                        setCreateFormData({...createFormData, tags: newTags});
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setCreateFormData({
+                      ...createFormData,
+                      tags: [...createFormData.tags, '']
+                    });
+                  }}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Thêm tag
+                </Button>
+              </div>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+              Hủy
+            </Button>
+            <Button 
+              className="bg-green-600 hover:bg-green-700"
+              onClick={handleCreateArticle}
+              disabled={loading}
+            >
+              {loading ? 'Đang tạo...' : 'Tạo bài viết'}
             </Button>
           </DialogFooter>
         </DialogContent>

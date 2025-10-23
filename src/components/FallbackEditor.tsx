@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 
 interface FallbackEditorProps {
   value: string;
@@ -13,6 +13,74 @@ export default function FallbackEditor({
   height = 400,
   placeholder = "Nhập nội dung bài viết..."
 }: FallbackEditorProps) {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const isComposingRef = useRef(false);
+
+  // Save cursor position
+  const saveCursorPosition = () => {
+    if (editorRef.current) {
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        const preCaretRange = range.cloneRange();
+        preCaretRange.selectNodeContents(editorRef.current);
+        preCaretRange.setEnd(range.endContainer, range.endOffset);
+        return preCaretRange.toString().length;
+      }
+    }
+    return 0;
+  };
+
+  // Restore cursor position
+  const restoreCursorPosition = (position: number) => {
+    if (editorRef.current) {
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        let charIndex = 0;
+        let nodeStack = [editorRef.current];
+        let node, foundStart = false;
+
+        while (!foundStart && (node = nodeStack.pop())) {
+          if (node.nodeType === 3) {
+            const nextCharIndex = charIndex + node.length;
+            if (position >= charIndex && position <= nextCharIndex) {
+              range.setStart(node, position - charIndex);
+              range.setEnd(node, position - charIndex);
+              foundStart = true;
+            }
+            charIndex = nextCharIndex;
+          } else {
+            for (let i = node.childNodes.length - 1; i >= 0; i--) {
+              nodeStack.push(node.childNodes[i]);
+            }
+          }
+        }
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+  };
+
+  // Set initial content
+  useEffect(() => {
+    if (editorRef.current && !editorRef.current.innerHTML) {
+      editorRef.current.innerHTML = value;
+    }
+  }, []);
+
+  // Only update content if it's different and not during composition
+  useEffect(() => {
+    if (editorRef.current && !isComposingRef.current) {
+      const currentContent = editorRef.current.innerHTML;
+      if (currentContent !== value) {
+        const cursorPos = saveCursorPosition();
+        editorRef.current.innerHTML = value;
+        restoreCursorPosition(cursorPos);
+      }
+    }
+  }, [value]);
+
   return (
     <div className="border border-gray-200 rounded-md">
       <div className="bg-white p-2 border-b border-gray-200">
@@ -224,11 +292,21 @@ export default function FallbackEditor({
         </div>
       </div>
       <div
+        ref={editorRef}
         contentEditable
         className="p-4 focus:outline-none"
         style={{ minHeight: `${height}px` }}
-        dangerouslySetInnerHTML={{ __html: value }}
         onInput={(e) => {
+          if (!isComposingRef.current) {
+            const target = e.target as HTMLElement;
+            onChange(target.innerHTML);
+          }
+        }}
+        onCompositionStart={() => {
+          isComposingRef.current = true;
+        }}
+        onCompositionEnd={(e) => {
+          isComposingRef.current = false;
           const target = e.target as HTMLElement;
           onChange(target.innerHTML);
         }}

@@ -146,7 +146,7 @@ export default function AgriculturalSuppliesManagement() {
       const params = {
         page: currentPage,
         size: ITEMS_PER_PAGE,
-        ...(searchTerm && { q: searchTerm }),
+        ...(searchTerm && { search: searchTerm }),
         ...(categoryFilter !== "all" && { category_id: categoryFilter }),
         ...(statusFilter !== "all" && { status: statusFilter }),
       };
@@ -252,8 +252,26 @@ export default function AgriculturalSuppliesManagement() {
     }
   };
 
-  const handleDelete = (id: string) => {
-    setProducts(products.filter((product) => product.id !== id));
+  const handleDelete = async (id: string) => {
+    try {
+      setLoading(true);
+      await productService.deleteProduct(id);
+      toast({
+        title: "Thành công",
+        description: "Xóa sản phẩm thành công",
+      });
+      // Reload products after deletion
+      loadProducts();
+    } catch (err) {
+      console.error("Error deleting product:", err);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa sản phẩm",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAddProduct = async () => {
@@ -1573,7 +1591,7 @@ export default function AgriculturalSuppliesManagement() {
                   {/* Giá bán */}
                   <TableCell>
                     <div className="font-semibold text-green-700">
-                      {formatPrice(product?.price_retail?.sale_price || 0)}
+                      {formatPrice(product?.price_retail?.sale_price || "0")}
                     </div>
                   </TableCell>
                   
