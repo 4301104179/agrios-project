@@ -73,6 +73,9 @@ import { articleService } from "@/services/api";
 import type { Article, ArticlesResponse, ArticleDetail, UpdateArticleRequest } from "@/services/api/article";
 import ArticleEditor from "@/components/ArticleEditor";
 import TinyMCEEditor from "@/components/TinyMCEEditor";
+import SimpleTinyMCEEditor from "@/components/SimpleTinyMCEEditor";
+import TinyMCETest from "@/components/TinyMCETest";
+import FallbackEditor from "@/components/FallbackEditor";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -801,7 +804,7 @@ export default function ArticleManagement() {
             {/* WYSIWYG Content Editor */}
             <div>
               <Label htmlFor="content">Nội dung *</Label>
-              <TinyMCEEditor
+              <FallbackEditor
                 value={editFormData.content}
                 onChange={(content) => setEditFormData({...editFormData, content})}
                 height={500}
