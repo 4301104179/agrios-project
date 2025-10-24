@@ -81,7 +81,7 @@ const ITEMS_PER_PAGE = 10;
 
 // Hard-coded options for categories and tags
 const CATEGORY_OPTIONS = [
-  { value: 1, label: "Khuyến nông-lâm-ngư" },
+  { value: 1, label: "Khuyến-nông-lâm-ngư" },
   { value: 2, label: "Khuyến nông" }
 ];
 
@@ -125,7 +125,6 @@ export default function ArticleManagement() {
     content: '',
     short: '',
     thumbnail: '',
-    status: 'draft',
     author: '',
     lang: 'VI',
     metadata: {},
@@ -359,7 +358,6 @@ export default function ArticleManagement() {
         content: createFormData.content,
         short: createFormData.short,
         thumbnail: createFormData.thumbnail,
-        status: createFormData.status,
         author: createFormData.author,
         lang: createFormData.lang,
         metadata: createFormData.metadata,
@@ -383,7 +381,6 @@ export default function ArticleManagement() {
         content: '',
         short: '',
         thumbnail: '',
-        status: 'draft',
         author: '',
         lang: 'VI',
         metadata: {},
@@ -507,9 +504,7 @@ export default function ArticleManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả danh mục</SelectItem>
-                  <SelectItem value="news">Tin tức</SelectItem>
-                  <SelectItem value="guide">Hướng dẫn</SelectItem>
-                  <SelectItem value="technology">Công nghệ</SelectItem>
+                  <SelectItem value="1">Khuyến-nông-lâm-ngư</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1144,24 +1139,6 @@ export default function ArticleManagement() {
                   onChange={(e) => setCreateFormData({...createFormData, author: e.target.value})}
                   placeholder="Tên tác giả"
                 />
-              </div>
-              <div>
-                <Label htmlFor="create-status">Trạng thái</Label>
-                <Select 
-                  value={createFormData.status} 
-                  onValueChange={(value: 'draft' | 'published' | 'archived') => 
-                    setCreateFormData({...createFormData, status: value})
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Bản nháp</SelectItem>
-                    <SelectItem value="published">Đã xuất bản</SelectItem>
-                    <SelectItem value="archived">Đã lưu trữ</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </div>
 

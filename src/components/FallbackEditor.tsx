@@ -150,8 +150,38 @@ export default function FallbackEditor({
             I
           </button>
           
+          {/* Underline */}
+          <button
+            type="button"
+            className="p-2 text-gray-600 hover:bg-gray-100 rounded underline"
+            onClick={() => {
+              if (document.queryCommandSupported('underline')) {
+                document.execCommand('underline');
+              } else {
+                // Fallback for modern browsers
+                const selection = window.getSelection();
+                if (selection && selection.rangeCount > 0) {
+                  const range = selection.getRangeAt(0);
+                  const span = document.createElement('span');
+                  span.style.textDecoration = 'underline';
+                  try {
+                    range.surroundContents(span);
+                  } catch (e) {
+                    // If surroundContents fails, try alternative approach
+                    const contents = range.extractContents();
+                    span.appendChild(contents);
+                    range.insertNode(span);
+                  }
+                }
+              }
+            }}
+            title="Gạch chân"
+          >
+            U
+          </button>
+          
           {/* Text Color Dropdown */}
-          <div className="relative">
+          <div className="relative group">
             <button
               type="button"
               className="p-2 text-gray-600 hover:bg-gray-100 rounded flex items-center"
@@ -162,6 +192,156 @@ export default function FallbackEditor({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
+            
+            {/* Color Dropdown Menu */}
+            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 min-w-80">
+              <div className="p-3 grid grid-cols-8 gap-2">
+                {[
+                  { name: 'Đen', value: '#000000' },
+                  { name: 'Xám đậm', value: '#374151' },
+                  { name: 'Xám', value: '#6B7280' },
+                  { name: 'Xám nhạt', value: '#9CA3AF' },
+                  { name: 'Xám rất nhạt', value: '#D1D5DB' },
+                  { name: 'Trắng', value: '#FFFFFF' },
+                  { name: 'Đỏ đậm', value: '#DC2626' },
+                  { name: 'Đỏ', value: '#EF4444' },
+                  { name: 'Đỏ nhạt', value: '#F87171' },
+                  { name: 'Cam đậm', value: '#EA580C' },
+                  { name: 'Cam', value: '#F97316' },
+                  { name: 'Cam nhạt', value: '#FB923C' },
+                  { name: 'Vàng đậm', value: '#CA8A04' },
+                  { name: 'Vàng', value: '#EAB308' },
+                  { name: 'Vàng nhạt', value: '#FDE047' },
+                  { name: 'Xanh lá đậm', value: '#16A34A' },
+                  { name: 'Xanh lá', value: '#22C55E' },
+                  { name: 'Xanh lá nhạt', value: '#4ADE80' },
+                  { name: 'Xanh dương đậm', value: '#2563EB' },
+                  { name: 'Xanh dương', value: '#3B82F6' },
+                  { name: 'Xanh dương nhạt', value: '#60A5FA' },
+                  { name: 'Tím đậm', value: '#7C3AED' },
+                  { name: 'Tím', value: '#8B5CF6' },
+                  { name: 'Tím nhạt', value: '#A78BFA' },
+                  { name: 'Hồng đậm', value: '#DB2777' },
+                  { name: 'Hồng', value: '#EC4899' },
+                  { name: 'Hồng nhạt', value: '#F472B6' },
+                  { name: 'Nâu đậm', value: '#92400E' },
+                  { name: 'Nâu', value: '#A16207' },
+                  { name: 'Nâu nhạt', value: '#D97706' },
+                  { name: 'Xanh ngọc', value: '#0891B2' },
+                  { name: 'Xanh ngọc nhạt', value: '#22D3EE' }
+                ].map((color) => (
+                  <button
+                    key={color.value}
+                    type="button"
+                    className="w-8 h-8 rounded border border-gray-300 hover:scale-110 transition-transform"
+                    style={{ backgroundColor: color.value }}
+                    title={color.name}
+                    onClick={() => {
+                      if (document.queryCommandSupported('foreColor')) {
+                        document.execCommand('foreColor', false, color.value);
+                      } else {
+                        // Fallback for modern browsers
+                        const selection = window.getSelection();
+                        if (selection && selection.rangeCount > 0) {
+                          const range = selection.getRangeAt(0);
+                          const span = document.createElement('span');
+                          span.style.color = color.value;
+                          try {
+                            range.surroundContents(span);
+                          } catch (e) {
+                            const contents = range.extractContents();
+                            span.appendChild(contents);
+                            range.insertNode(span);
+                          }
+                        }
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+          
+          {/* Background Color Dropdown */}
+          <div className="relative group">
+            <button
+              type="button"
+              className="p-2 text-gray-600 hover:bg-gray-100 rounded flex items-center"
+              title="Màu nền"
+            >
+              <span className="bg-yellow-200 px-1 rounded">A</span>
+              <svg className="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            
+            {/* Background Color Dropdown Menu */}
+            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 min-w-80">
+              <div className="p-3 grid grid-cols-8 gap-2">
+                {[
+                  { name: 'Trong suốt', value: 'transparent' },
+                  { name: 'Trắng', value: '#FFFFFF' },
+                  { name: 'Xám rất nhạt', value: '#F9FAFB' },
+                  { name: 'Xám nhạt', value: '#F3F4F6' },
+                  { name: 'Xám', value: '#E5E7EB' },
+                  { name: 'Đỏ rất nhạt', value: '#FEF2F2' },
+                  { name: 'Đỏ nhạt', value: '#FEE2E2' },
+                  { name: 'Đỏ', value: '#FECACA' },
+                  { name: 'Cam rất nhạt', value: '#FFF7ED' },
+                  { name: 'Cam nhạt', value: '#FED7AA' },
+                  { name: 'Cam', value: '#FDBA74' },
+                  { name: 'Vàng rất nhạt', value: '#FFFBEB' },
+                  { name: 'Vàng nhạt', value: '#FEF3C7' },
+                  { name: 'Vàng', value: '#FDE047' },
+                  { name: 'Xanh lá rất nhạt', value: '#F0FDF4' },
+                  { name: 'Xanh lá nhạt', value: '#D1FAE5' },
+                  { name: 'Xanh lá', value: '#A7F3D0' },
+                  { name: 'Xanh dương rất nhạt', value: '#EFF6FF' },
+                  { name: 'Xanh dương nhạt', value: '#DBEAFE' },
+                  { name: 'Xanh dương', value: '#BFDBFE' },
+                  { name: 'Tím rất nhạt', value: '#FAF5FF' },
+                  { name: 'Tím nhạt', value: '#EDE9FE' },
+                  { name: 'Tím', value: '#DDD6FE' },
+                  { name: 'Hồng rất nhạt', value: '#FDF2F8' },
+                  { name: 'Hồng nhạt', value: '#FCE7F3' },
+                  { name: 'Hồng', value: '#F9A8D4' },
+                  { name: 'Xanh ngọc rất nhạt', value: '#F0FDFA' },
+                  { name: 'Xanh ngọc nhạt', value: '#CCFBF1' },
+                  { name: 'Xanh ngọc', value: '#5EEAD4' },
+                  { name: 'Nâu rất nhạt', value: '#FEF7ED' },
+                  { name: 'Nâu nhạt', value: '#FED7AA' },
+                  { name: 'Nâu', value: '#F59E0B' }
+                ].map((color) => (
+                  <button
+                    key={color.value}
+                    type="button"
+                    className="w-8 h-8 rounded border border-gray-300 hover:scale-110 transition-transform"
+                    style={{ backgroundColor: color.value }}
+                    title={color.name}
+                    onClick={() => {
+                      if (document.queryCommandSupported('backColor')) {
+                        document.execCommand('backColor', false, color.value);
+                      } else {
+                        // Fallback for modern browsers
+                        const selection = window.getSelection();
+                        if (selection && selection.rangeCount > 0) {
+                          const range = selection.getRangeAt(0);
+                          const span = document.createElement('span');
+                          span.style.backgroundColor = color.value;
+                          try {
+                            range.surroundContents(span);
+                          } catch (e) {
+                            const contents = range.extractContents();
+                            span.appendChild(contents);
+                            range.insertNode(span);
+                          }
+                        }
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
           
           <div className="w-px h-6 bg-gray-300 mx-1"></div>

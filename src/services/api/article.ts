@@ -62,7 +62,6 @@ export interface CreateArticleRequest {
   content: string;
   short: string;
   thumbnail: string;
-  status: 'draft' | 'published' | 'archived';
   author: string;
   lang: string;
   metadata: Record<string, unknown>;
@@ -76,7 +75,6 @@ export interface CreateArticleFormData {
   content: string;
   short: string;
   thumbnail: string;
-  status: 'draft' | 'published' | 'archived';
   author: string;
   lang: string;
   metadata: Record<string, unknown>;
