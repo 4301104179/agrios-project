@@ -212,6 +212,23 @@ export default function PolicyManagement() {
     }
   };
 
+  const getActionLabel = (action: string) => {
+    switch (action) {
+      case "*":
+        return "Tất cả";
+      case "create":
+        return "Thêm";
+      case "update":
+        return "Sửa";
+      case "delete":
+        return "Xóa";
+      case "read":
+        return "Đọc";
+      default:
+        return action;
+    }
+  };
+
   // Get unique roles from policies
   const uniqueRoles = Array.from(new Set(policies.map((p) => p.role)));
 
@@ -390,7 +407,7 @@ export default function PolicyManagement() {
                       </code>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{policy.action}</Badge>
+                        <Badge variant="outline">{getActionLabel(policy.action)}</Badge>
                       </TableCell>
                       <TableCell>
                         <Button
