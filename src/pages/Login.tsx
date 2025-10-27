@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAzureAuth } from '@/hooks/useAzureAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +14,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { user, login, isLoading, error } = useAuth();
+  const { loginWithAzure, isLoading: azureLoading } = useAzureAuth();
   const navigate = useNavigate();
 
   // Auto redirect when user is logged in
@@ -34,6 +36,10 @@ export default function Login() {
     if (success) {
       navigate('/dashboard');
     }
+  };
+
+  const handleAzureLogin = async () => {
+    await loginWithAzure();
   };
 
   return (
@@ -101,6 +107,34 @@ export default function Login() {
               )}
             </Button>
           </form>
+          
+          <div className="mt-4">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-gray-500">Hoặc</span>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full mt-4"
+              onClick={handleAzureLogin}
+              disabled={azureLoading || isLoading}
+            >
+              {azureLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Đang đăng nhập với Azure...
+                </>
+              ) : (
+                'Đăng nhập với Azure Portal'
+              )}
+            </Button>
+          </div>
+          
           <div className="mt-6 text-sm text-green-600 space-y-2">
             <p className="font-semibold">Tài khoản demo:</p>
             <p>Super Admin: admin@agriculture.com / Admin123</p>

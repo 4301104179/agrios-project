@@ -30,6 +30,7 @@ import ArticleManagement from './pages/ArticleManagement';
 import News from './pages/News';
 import UserProfile from './pages/UserProfile';
 import PolicyManagement from './pages/PolicyManagement';
+import AzureCallback from './pages/AzureCallback';
 import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient();
@@ -59,6 +60,10 @@ function AppRoutes() {
       <Route 
         path="/login" 
         element={user ? <Navigate to="/dashboard" replace /> : <Login />} 
+      />
+      <Route 
+        path="/auth/azure/callback" 
+        element={<AzureCallback />} 
       />
       <Route
         path="/dashboard"

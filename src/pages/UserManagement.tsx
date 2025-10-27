@@ -695,7 +695,7 @@ export default function UserManagement() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="user_name">Tên *</Label>
-                    <Input
+                <Input
                       id="user_name"
                       value={formData.user.name}
                       onChange={(e) => setFormData({ 
@@ -703,9 +703,9 @@ export default function UserManagement() {
                         user: { ...formData.user, name: e.target.value }
                       })}
                       className="mt-1"
-                      required
-                    />
-                  </div>
+                  required
+                />
+              </div>
                   <div>
                     <Label htmlFor="user_email">Email *</Label>
                 <Input
@@ -719,7 +719,7 @@ export default function UserManagement() {
                       className="mt-1"
                   required
                 />
-                  </div>
+              </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>

@@ -452,6 +452,83 @@ class AuthService {
   }
 
   /**
+   * Handle Azure OAuth callback
+   * Exchange authorization code for tokens
+   */
+  async handleAzureCallback(params: {
+    code: string;
+    redirect_uri: string;
+    state: string;
+  }): Promise<LoginResponse> {
+    console.log('Processing Azure callback...', params);
+    
+    try {
+      const rawResponse = await apiClient.post<{
+        success: boolean;
+        message: string;
+        data: {
+          accessToken: string;
+          refreshToken?: string;
+          user: {
+            id: string;
+            name: string;
+            email?: string;
+            role_permissions?: string[];
+          };
+          expires_in?: string;
+        };
+      }>(
+        `/cas/auth/azure/callback`,
+        params
+      );
+      
+      console.log('Raw Azure callback response:', rawResponse);
+      
+      // Handle the API response format
+      const response = handleApiResponse(rawResponse);
+      console.log('Processed response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Azure login failed');
+      }
+      
+      // Transform the API response to our expected format
+      const apiData = response.data.data;
+      const loginData: LoginResponse = {
+        token: apiData.accessToken,
+        refreshToken: apiData.refreshToken || '',
+        user: {
+          id: apiData.user.id,
+          email: apiData.user.email || '',
+          name: apiData.user.name || '',
+          role: 'super_admin', // Azure users default to super_admin
+          permissions: apiData.user.role_permissions || []
+        },
+        expiresIn: parseInt(apiData.expires_in || '900')
+      };
+      
+      console.log('Processed Azure login data:', loginData);
+      
+      // Store tokens in localStorage
+      if (loginData.token) {
+        localStorage.setItem('token', loginData.token);
+      }
+      if (loginData.refreshToken) {
+        localStorage.setItem('refreshToken', loginData.refreshToken);
+      }
+      if (loginData.user) {
+        localStorage.setItem('user', JSON.stringify(loginData.user));
+        console.log('User data stored:', loginData.user);
+      }
+      
+      return loginData;
+    } catch (error) {
+      console.error('Azure callback API error:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Check if user is authenticated
    */
   isAuthenticated(): boolean {
