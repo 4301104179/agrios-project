@@ -128,6 +128,14 @@ class ApiClient {
     });
   }
 
+  // DELETE request with body
+  async deleteWithBody<T>(endpoint: string, data?: unknown): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, {
+      method: 'DELETE',
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
   // Upload file
   async upload<T>(endpoint: string, file: File, additionalData?: Record<string, unknown>): Promise<ApiResponse<T>> {
     const formData = new FormData();

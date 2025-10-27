@@ -28,6 +28,8 @@ import CultivationProcessCatalog from './pages/CultivationProcessCatalog';
 import ReconciliationAndPayment from './pages/ReconciliationAndPayment';
 import ArticleManagement from './pages/ArticleManagement';
 import News from './pages/News';
+import UserProfile from './pages/UserProfile';
+import PolicyManagement from './pages/PolicyManagement';
 import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient();
@@ -174,7 +176,7 @@ function AppRoutes() {
         path="/permissions"
         element={
           <ProtectedRoute>
-            <PermissionManagement />
+            <PolicyManagement />
           </ProtectedRoute>
         }
       />
@@ -239,6 +241,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <News />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <UserProfile />
           </ProtectedRoute>
         }
       />

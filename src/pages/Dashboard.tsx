@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Users, Package, ShoppingCart, TrendingUp, Leaf, Sprout } from 'lucide-react';
 import { getRoleDisplayName } from '@/lib/auth';
-import logoAgrios from '@/assets/logo_agrios.jpg';
+import logoAgrios from '@/assets/logo_agrios_1.png';
 
 export default function Dashboard() {
   const { user } = useAuth();

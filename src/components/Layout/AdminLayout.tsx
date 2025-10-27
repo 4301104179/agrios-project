@@ -2,7 +2,7 @@ import React, { ReactNode, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import logoAgrios from '../../assets/logo_agrios.jpg';
+import logoAgrios from '../../assets/logo_agrios_1.png';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -87,6 +87,11 @@ const menuItems: MenuItem[] = [
     href: '/users'
   },
   {
+    title: 'Quản lý phân quyền',
+    icon: Shield,
+    href: '/permissions'
+  },
+  {
     title: 'Quản lý khách hàng',
     icon: Users,
     submenu: [
@@ -163,11 +168,6 @@ const menuItems: MenuItem[] = [
     title: 'Quản lý khu vực hoạt động',
     icon: MapPin,
     href: '/activity-areas'
-  },
-  {
-    title: 'Quản lý phân quyền',
-    icon: Shield,
-    href: '/permissions'
   },
   {
     title: 'Quản lý dịch vụ nông nghiệp',
@@ -349,9 +349,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
-                    <span>Hồ sơ</span>
+                  <DropdownMenuItem asChild>
+                    <Link to="/profile">
+                      <User className="mr-2 h-4 w-4" />
+                      <span>Hồ sơ</span>
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={logout}>
                     <LogOut className="mr-2 h-4 w-4" />

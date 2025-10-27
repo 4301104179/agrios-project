@@ -5,7 +5,32 @@ import type {
   LoginResponse, 
   RefreshTokenRequest, 
   RefreshTokenResponse,
-  User
+  User,
+  UserProfile,
+  UserProfileResponse,
+  UpdateUserProfileRequest,
+  UpdateUserProfileResponse,
+  Account,
+  AccountListResponse,
+  AccountDetail,
+  AccountDetailResponse,
+  UpdateAccountRequest,
+  UpdateAccountResponse,
+  DeleteAccountResponse,
+  Role,
+  RolesResponse,
+  AssignRoleRequest,
+  AssignRoleResponse,
+  RemoveRoleRequest,
+  RemoveRoleResponse,
+  AccountRoles,
+  AccountRolesResponse,
+  Policy,
+  PoliciesResponse,
+  CreatePolicyRequest,
+  CreatePolicyResponse,
+  DeletePolicyRequest,
+  DeletePolicyResponse
 } from './types';
 
 class AuthService {
@@ -126,6 +151,304 @@ class AuthService {
   async getCurrentUser(): Promise<User> {
     const response = await apiClient.get<User>('/user/profile');
     return response.data;
+  }
+
+  /**
+   * Get detailed user profile from CAS accounts API
+   */
+  async getUserProfile(): Promise<UserProfile> {
+    console.log('Fetching user profile from CAS accounts API...');
+    
+    try {
+      const response = await apiClient.get<UserProfileResponse>('/cas/accounts/me');
+      console.log('User profile response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to fetch user profile');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update user profile via CAS accounts API
+   */
+  async updateUserProfile(profileData: UpdateUserProfileRequest): Promise<UserProfile> {
+    console.log('Updating user profile via CAS accounts API...', profileData);
+    
+    try {
+      const response = await apiClient.put<UpdateUserProfileResponse>('/cas/accounts/me', profileData);
+      console.log('Update profile response:', response);
+      
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to update user profile');
+      }
+      
+      // If the API returns updated data, use it; otherwise fetch fresh data
+      if (response.data && response.data.data) {
+        return response.data.data;
+      } else {
+        // Fetch updated profile data
+        return await this.getUserProfile();
+      }
+    } catch (error) {
+      console.error('Error updating user profile:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get accounts list from CAS accounts API
+   */
+  async getAccountsList(page: number = 1, limit: number = 10): Promise<{
+    accounts: Account[];
+    pagination: {
+      page: number;
+      size: number;
+      total: number;
+      hasMore: boolean;
+    };
+  }> {
+    console.log('Fetching accounts list from CAS accounts API...', { page, limit });
+    
+    try {
+      const response = await apiClient.get<AccountListResponse>('/cas/accounts', {
+        page: page.toString(),
+        limit: limit.toString()
+      });
+      console.log('Accounts list response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to fetch accounts list');
+      }
+      
+      return {
+        accounts: response.data.data.items,
+        pagination: {
+          page: response.data.data.page,
+          size: response.data.data.size,
+          total: parseInt(response.data.data.total),
+          hasMore: response.data.data.has_more
+        }
+      };
+    } catch (error) {
+      console.error('Error fetching accounts list:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get account detail from CAS accounts API
+   */
+  async getAccountDetail(accountId: string): Promise<AccountDetail> {
+    console.log('Fetching account detail from CAS accounts API...', { accountId });
+    
+    try {
+      const response = await apiClient.get<AccountDetailResponse>(`/cas/accounts/${accountId}`);
+      console.log('Account detail response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to fetch account detail');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error fetching account detail:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update account from CAS accounts API
+   */
+  async updateAccount(accountId: string, updateData: UpdateAccountRequest): Promise<AccountDetail> {
+    console.log('Updating account from CAS accounts API...', { accountId, updateData });
+    
+    try {
+      const response = await apiClient.put<UpdateAccountResponse>(`/cas/accounts/${accountId}`, updateData);
+      console.log('Update account response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to update account');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error updating account:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete account from CAS accounts API
+   */
+  async deleteAccount(accountId: string): Promise<{ message: string }> {
+    console.log('Deleting account from CAS accounts API...', { accountId });
+    
+    try {
+      const response = await apiClient.delete<DeleteAccountResponse>(`/cas/accounts/${accountId}`);
+      console.log('Delete account response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to delete account');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get roles list from CAS roles API
+   */
+  async getRoles(): Promise<Role[]> {
+    console.log('Fetching roles from CAS roles API...');
+    
+    try {
+      const response = await apiClient.get<RolesResponse>('/cas/roles');
+      console.log('Roles response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to fetch roles');
+      }
+      
+      return response.data.data.roles;
+    } catch (error) {
+      console.error('Error fetching roles:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Assign role to account
+   */
+  async assignRole(assignRoleData: AssignRoleRequest): Promise<{ role: string; success: boolean }> {
+    console.log('Assigning role from CAS roles API...', assignRoleData);
+    
+    try {
+      const response = await apiClient.post<AssignRoleResponse>('/cas/roles/assign', assignRoleData);
+      console.log('Assign role response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to assign role');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error assigning role:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Remove role from account
+   */
+  async removeRole(removeRoleData: RemoveRoleRequest): Promise<{ role: string; success: boolean }> {
+    console.log('Removing role from CAS roles API...', removeRoleData);
+    
+    try {
+      const response = await apiClient.deleteWithBody<RemoveRoleResponse>('/cas/roles/remove', removeRoleData);
+      console.log('Remove role response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to remove role');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error removing role:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get account roles from CAS accounts API
+   */
+  async getAccountRoles(accountId: string): Promise<AccountRoles> {
+    console.log('Fetching account roles from CAS accounts API...', { accountId });
+    
+    try {
+      const response = await apiClient.get<AccountRolesResponse>(`/cas/accounts/${accountId}/roles`);
+      console.log('Account roles response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to fetch account roles');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error fetching account roles:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get policies list from CAS policies API
+   */
+  async getPolicies(): Promise<Policy[]> {
+    console.log('Fetching policies from CAS policies API...');
+    
+    try {
+      const response = await apiClient.get<PoliciesResponse>('/cas/policies');
+      console.log('Policies response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to fetch policies');
+      }
+      
+      return response.data.data.policies;
+    } catch (error) {
+      console.error('Error fetching policies:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Create policy from CAS policies API
+   */
+  async createPolicy(policyData: CreatePolicyRequest): Promise<{ policy: Policy; success: boolean }> {
+    console.log('Creating policy from CAS policies API...', policyData);
+    
+    try {
+      const response = await apiClient.post<CreatePolicyResponse>('/cas/policies', policyData);
+      console.log('Create policy response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to create policy');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error creating policy:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete policy from CAS policies API
+   */
+  async deletePolicy(deleteData: DeletePolicyRequest): Promise<{ policy: Policy; success: boolean }> {
+    console.log('Deleting policy from CAS policies API...', deleteData);
+    
+    try {
+      const response = await apiClient.deleteWithBody<DeletePolicyResponse>('/cas/policies', deleteData);
+      console.log('Delete policy response:', response);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to delete policy');
+      }
+      
+      return response.data.data;
+    } catch (error) {
+      console.error('Error deleting policy:', error);
+      throw error;
+    }
   }
 
   /**
