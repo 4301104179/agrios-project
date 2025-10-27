@@ -29,6 +29,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -48,6 +56,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+const ITEMS_PER_PAGE = 10;
+
 export default function PolicyManagement() {
   const { getPolicies, createPolicy, deletePolicy, getRoles } = useAuth();
   const [policies, setPolicies] = useState<Policy[]>([]);
@@ -55,6 +65,7 @@ export default function PolicyManagement() {
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [policyToDelete, setPolicyToDelete] = useState<Policy | null>(null);
@@ -62,7 +73,7 @@ export default function PolicyManagement() {
   const [formData, setFormData] = useState({
     role: "",
     resource: "",
-    action: "create",
+    action: "post",
   });
 
   // Fetch policies on component mount
@@ -112,7 +123,7 @@ export default function PolicyManagement() {
     setFormData({
       role: "",
       resource: "",
-      action: "create",
+      action: "post",
     });
     setIsDialogOpen(true);
   };
@@ -132,7 +143,7 @@ export default function PolicyManagement() {
       setFormData({
         role: "",
         resource: "",
-        action: "create",
+        action: "post",
       });
     } catch (error) {
       console.error("Error creating policy:", error);
@@ -216,13 +227,13 @@ export default function PolicyManagement() {
     switch (action) {
       case "*":
         return "Tất cả";
-      case "create":
+      case "post":
         return "Thêm";
-      case "update":
+      case "put":
         return "Sửa";
       case "delete":
         return "Xóa";
-      case "read":
+      case "get":
         return "Đọc";
       default:
         return action;
@@ -237,6 +248,17 @@ export default function PolicyManagement() {
   const adminPolicies = policies.filter((p) => p.role === "admin").length;
   const farmerPolicies = policies.filter((p) => p.role === "farmer").length;
   const supplierPolicies = policies.filter((p) => p.role === "supplier").length;
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredPolicies.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const currentPolicies = filteredPolicies.slice(startIndex, endIndex);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, roleFilter]);
 
   return (
     <div className="space-y-6">
@@ -390,7 +412,7 @@ export default function PolicyManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPolicies.map((policy) => (
+                {currentPolicies.map((policy) => (
                   <TableRow key={policy.id} className="hover:bg-gray-50">
                     <TableCell className="font-mono">{policy.id}</TableCell>
                     <TableCell>
@@ -423,6 +445,47 @@ export default function PolicyManagement() {
                   ))}
                 </TableBody>
               </Table>
+            )}
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="mt-6">
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious 
+                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                        className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                      />
+                    </PaginationItem>
+                    
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <PaginationItem key={page}>
+                        <PaginationLink
+                          onClick={() => setCurrentPage(page)}
+                          isActive={currentPage === page}
+                          className="cursor-pointer"
+                        >
+                          {page}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ))}
+                    
+                    <PaginationItem>
+                      <PaginationNext 
+                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                        className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+                
+                <div className="text-sm text-green-600 mt-2 text-center">
+                  Hiển thị {startIndex + 1} -{" "}
+                  {Math.min(endIndex, filteredPolicies.length)} trong tổng số{" "}
+                  {filteredPolicies.length} policies
+                </div>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -482,9 +545,9 @@ export default function PolicyManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="*">Tất cả</SelectItem>
-                  <SelectItem value="create">Thêm</SelectItem>
-                  <SelectItem value="read">Đọc</SelectItem>
-                  <SelectItem value="update">Sửa</SelectItem>
+                  <SelectItem value="post">Thêm</SelectItem>
+                  <SelectItem value="get">Đọc</SelectItem>
+                  <SelectItem value="put">Sửa</SelectItem>
                   <SelectItem value="delete">Xóa</SelectItem>
                 </SelectContent>
               </Select>
