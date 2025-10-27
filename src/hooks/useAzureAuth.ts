@@ -16,7 +16,7 @@ export function useAzureAuth() {
 
       // Store state in sessionStorage for verification
       sessionStorage.setItem("azure_auth_state", state);
-      console.log(redirectUri, "redirectUri");
+
       const authUrl =
         `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?` +
         `client_id=${clientId}&` +
@@ -27,7 +27,6 @@ export function useAzureAuth() {
         `response_mode=query`;
 
       console.log(window.location.origin, "current domain", authUrl);
-      return
       window.location.href = authUrl;
     } catch (err: any) {
       setError("Azure SSO thất bại: " + (err.message || "Unknown error"));
