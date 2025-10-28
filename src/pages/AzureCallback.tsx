@@ -16,12 +16,12 @@ export default function AzureCallback() {
         const state = searchParams.get('state');
         const error = searchParams.get('error');
         const errorDescription = searchParams.get('error_description');
-
+        console.log('Code:', code, 'State:', state, 'Error:', error, 'Error Description:', errorDescription);
         // Check if user canceled or there was an error
         if (error) {
           console.error('Azure login error:', error, errorDescription);
           toast.error('Đăng nhập Azure thất bại', { description: errorDescription || error });
-          navigate('/login');
+          // navigate('/login');
           return;
         }
 
@@ -30,7 +30,7 @@ export default function AzureCallback() {
         if (!state || state !== storedState) {
           console.error('State mismatch - possible CSRF attack');
           toast.error('Xác thực không hợp lệ');
-          navigate('/login');
+          // navigate('/login');
           return;
         }
 
@@ -47,27 +47,28 @@ export default function AzureCallback() {
               redirect_uri: msalConfig.auth.redirectUri,
               state
             });
-
+            console.log('Response:', response);
             console.log('Azure callback processed successfully:', response);
             
             toast.success('Đăng nhập thành công');
-            navigate('/dashboard');
+            // navigate('/dashboard');
           } catch (apiError: any) {
             console.error('Backend API error:', apiError);
             toast.error('Xử lý đăng nhập thất bại', { 
               description: apiError.message || 'Không thể kết nối với server' 
             });
-            navigate('/login');
+            console.
+            // navigate('/login');
           }
         } else {
           console.error('No authorization code received');
           toast.error('Không nhận được mã xác thực');
-          navigate('/login');
+          // navigate('/login');
         }
       } catch (error) {
         console.error('Azure callback error:', error);
         toast.error('Xử lý đăng nhập thất bại');
-        navigate('/login');
+        // navigate('/login');
       } finally {
         setIsProcessing(false);
       }
