@@ -50,8 +50,11 @@ export default function AzureCallback() {
 
             console.log('Azure callback processed successfully:', response);
             
+            // Chờ toast hoàn tất trước khi chuyển hướng về dashboard để tránh lỗi toast chưa hiển thị đã navigate
             toast.success('Đăng nhập thành công');
-            navigate('/dashboard');
+            setTimeout(() => {
+              navigate('/dashboard');
+            }, 800); // Đợi ngắn (~0.8s) để toast xuất hiện
           } catch (apiError: any) {
             console.error('Backend API error:', apiError);
             toast.error('Xử lý đăng nhập thất bại', { 
