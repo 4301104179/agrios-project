@@ -57,7 +57,6 @@ export default function AzureCallback() {
             toast.error('Xử lý đăng nhập thất bại', { 
               description: apiError.message || 'Không thể kết nối với server' 
             });
-            console.
             // navigate('/login');
           }
         } else {
