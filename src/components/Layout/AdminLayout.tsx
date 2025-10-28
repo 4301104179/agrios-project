@@ -331,7 +331,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
                       <AvatarFallback className="bg-green-600 text-white">
-                        {user?.name.charAt(0).toUpperCase()}
+                        {user?.name?.charAt(0)?.toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
