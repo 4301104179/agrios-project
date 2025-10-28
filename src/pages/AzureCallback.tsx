@@ -17,6 +17,7 @@ export default function AzureCallback() {
         const error = searchParams.get('error');
         const errorDescription = searchParams.get('error_description');
         console.log('Code:', code, 'State:', state, 'Error:', error, 'Error Description:', errorDescription);
+        return
         // Check if user canceled or there was an error
         if (error) {
           console.error('Azure login error:', error, errorDescription);
