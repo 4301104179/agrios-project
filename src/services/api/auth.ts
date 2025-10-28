@@ -81,11 +81,11 @@ class AuthService {
         token: apiData.access_token,
         refreshToken: apiData.refresh_token,
         user: {
-          id: apiData.user.id,
-          email: apiData.account.identifier,
-          name: apiData.user.name || apiData.account.identifier,
+          id: apiData?.user?.id,
+          email: apiData?.account?.identifier,
+          name: apiData?.user?.name || apiData?.account?.identifier,
           role: 'super_admin', // Map to super_admin for now since this is admin account
-          permissions: apiData.user.role_permissions || []
+          permissions: apiData?.user?.role_permissions || []
         },
         expiresIn: parseInt(apiData.expires_in) || 900
       };
