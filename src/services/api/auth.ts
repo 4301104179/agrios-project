@@ -464,18 +464,29 @@ class AuthService {
     
     try {
       const rawResponse = await apiClient.post<{
-        success: boolean;
+        code: string;
         message: string;
         data: {
-          accessToken: string;
-          refreshToken?: string;
-          user: {
-            id: string;
-            name: string;
-            email?: string;
-            role_permissions?: string[];
-          };
-          expires_in?: string;
+          access_token: string;
+          refresh_token: string;
+          id: string;
+          name: string;
+          email: string;
+          phone: string;
+          address: string;
+          date_of_birth: string;
+          gender: string;
+          farmer_id: string;
+          supplier_id: string;
+          provider: string;
+          type: string;
+          token_type: string;
+          expires_at: string;
+          created_at: string;
+          identifier: string;
+          ekyc: unknown;
+          roles: string[];
+          role_permissions: string[];
         };
       }>(
         `/cas/auth/azure/callback`,
@@ -494,17 +505,23 @@ class AuthService {
       
       // Transform the API response to our expected format
       const apiData = response.data.data;
+      
+      // Calculate expires_in from expires_at timestamp
+      const expiresAt = new Date(apiData.expires_at);
+      const now = new Date();
+      const expiresInSeconds = Math.floor((expiresAt.getTime() - now.getTime()) / 1000);
+      
       const loginData: LoginResponse = {
-        token: apiData.accessToken,
-        refreshToken: apiData.refreshToken || '',
+        token: apiData.access_token,
+        refreshToken: apiData.refresh_token,
         user: {
-          id: apiData.user.id,
-          email: apiData.user.email || '',
-          name: apiData.user.name || '',
-          role: 'super_admin', // Azure users default to super_admin
-          permissions: apiData.user.role_permissions || []
+          id: apiData.id,
+          email: apiData.email || '',
+          name: apiData.name || '',
+          role: apiData.roles && apiData.roles.length > 0 ? apiData.roles[0] : 'default',
+          permissions: apiData.role_permissions || []
         },
-        expiresIn: parseInt(apiData.expires_in || '900')
+        expiresIn: expiresInSeconds > 0 ? expiresInSeconds : 900 // Default to 15 minutes if calculation fails
       };
       
       console.log('Processed Azure login data:', loginData);
