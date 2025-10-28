@@ -14,6 +14,7 @@ export type UserRole = 'super_admin' | 'user';
 
 interface AuthContextType {
   user: User | null;
+  setUser: (user: User | null) => void;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   isLoading: boolean;
@@ -183,6 +184,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const value: AuthContextType = {
     user,
+    setUser,
     login,
     logout,
     isLoading,

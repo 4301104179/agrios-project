@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { authService } from '@/services/api/auth';
+import { useAuth } from '@/contexts/AuthContext';
 import { msalConfig } from '@/config/msalConfig';
 
 export default function AzureCallback() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isProcessing, setIsProcessing] = useState(true);
+  const { setUser } = useAuth();
 
   useEffect(() => {
     const handleCallback = async () => {
@@ -49,16 +51,20 @@ export default function AzureCallback() {
             });
 
             console.log('Azure callback processed successfully:', response);
+            // Update global user context immediately
+            if (response.user) {
+              setUser(response.user);
+            }
             
-            // Chờ toast hoàn tất trước khi chuyển hướng về dashboard để tránh lỗi toast chưa hiển thị đã navigate
             toast.success('Đăng nhập thành công');
-            setTimeout(() => {
-              navigate('/dashboard');
-            }, 800); // Đợi ngắn (~0.8s) để toast xuất hiện
-          } catch (apiError: any) {
+            navigate('/dashboard');
+          } catch (apiError: unknown) {
             console.error('Backend API error:', apiError);
+            const message = typeof apiError === 'object' && apiError !== null && 'message' in apiError
+              ? String((apiError as { message?: string }).message)
+              : 'Không thể kết nối với server';
             toast.error('Xử lý đăng nhập thất bại', { 
-              description: apiError.message || 'Không thể kết nối với server' 
+              description: message 
             });
             navigate('/login');
           }
@@ -77,7 +83,7 @@ export default function AzureCallback() {
     };
 
     handleCallback();
-  }, [searchParams, navigate]);
+  }, [searchParams, navigate, setUser]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">
