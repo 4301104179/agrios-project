@@ -89,12 +89,12 @@ export default function UserProfile() {
         },
         supplier: userProfile.supplier || {},
         user: {
-          name: userProfile.user.name || '',
-          email: userProfile.user.email || '',
-          phone: userProfile.user.phone || '',
-          address: userProfile.user.address || '',
-          gender: userProfile.user.gender || '',
-          date_of_birth: userProfile.user.date_of_birth || ''
+          name: userProfile.name || '',
+          email: userProfile.email || '',
+          phone: userProfile.phone || '',
+          address: userProfile.address || '',
+          gender: userProfile.gender || '',
+          date_of_birth: userProfile.date_of_birth || ''
         }
       });
     } catch (err) {
@@ -143,12 +143,12 @@ export default function UserProfile() {
         },
         supplier: profile.supplier || {},
         user: {
-          name: profile.user.name || '',
-          email: profile.user.email || '',
-          phone: profile.user.phone || '',
-          address: profile.user.address || '',
-          gender: profile.user.gender || '',
-          date_of_birth: profile.user.date_of_birth || ''
+          name: profile.name || '',
+          email: profile.email || '',
+          phone: profile.phone || '',
+          address: profile.address || '',
+          gender: profile.gender || '',
+          date_of_birth: profile.date_of_birth || ''
         }
       });
     }
@@ -416,7 +416,7 @@ export default function UserProfile() {
                       />
                     ) : (
                       <p className="text-lg font-semibold text-gray-900 mt-1">
-                        {profile.user.name || 'Chưa cập nhật'}
+                        {profile.name || 'Chưa cập nhật'}
                       </p>
                     )}
                   </div>
@@ -434,7 +434,7 @@ export default function UserProfile() {
                         className="mt-1"
                       />
                     ) : (
-                      <p className="text-lg text-gray-900 mt-1">{profile.user.email || 'Chưa cập nhật'}</p>
+                      <p className="text-lg text-gray-900 mt-1">{profile.email || 'Chưa cập nhật'}</p>
                     )}
                   </div>
                   <div>
@@ -451,7 +451,7 @@ export default function UserProfile() {
                         className="mt-1"
                       />
                     ) : (
-                      <p className="text-lg text-gray-900 mt-1">{profile.user.phone || 'Chưa cập nhật'}</p>
+                      <p className="text-lg text-gray-900 mt-1">{profile.phone || 'Chưa cập nhật'}</p>
                     )}
                   </div>
                   <div>
@@ -467,7 +467,7 @@ export default function UserProfile() {
                         className="mt-1"
                       />
                     ) : (
-                      <p className="text-lg text-gray-900 mt-1">{formatDate(profile.user.date_of_birth)}</p>
+                      <p className="text-lg text-gray-900 mt-1">{formatDate(profile.date_of_birth)}</p>
                     )}
                   </div>
                 </div>
@@ -488,7 +488,7 @@ export default function UserProfile() {
                         className="mt-1"
                       />
                     ) : (
-                      <p className="text-lg text-gray-900 mt-1">{profile.user.address || 'Chưa cập nhật'}</p>
+                      <p className="text-lg text-gray-900 mt-1">{profile.address || 'Chưa cập nhật'}</p>
                     )}
                   </div>
                   <div>
@@ -508,7 +508,7 @@ export default function UserProfile() {
                         </SelectContent>
                       </Select>
                     ) : (
-                      <p className="text-lg text-gray-900 mt-1">{getGenderDisplay(profile.user.gender)}</p>
+                      <p className="text-lg text-gray-900 mt-1">{getGenderDisplay(profile.gender)}</p>
                     )}
                   </div>
                 </div>

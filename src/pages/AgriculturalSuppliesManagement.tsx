@@ -199,6 +199,20 @@ export default function AgriculturalSuppliesManagement() {
   // Use API pagination data instead of client-side filtering
   const currentProducts = products;
 
+  const getPrimaryImageUrl = (product: Product): string => {
+    // Find image with is_primary = true
+    const primaryImage = product.images?.find(img => img.is_primary === true);
+    if (primaryImage) {
+      return primaryImage.image_url;
+    }
+    // Fallback to first image if no primary image
+    if (product.images && product.images.length > 0) {
+      return product.images[0].image_url;
+    }
+    // Fallback to thumbnail if no images
+    return product.thumbnail || '';
+  };
+
   const getStatusBadge = (status: Product["status"]) => {
     const statusConfig = {
       active: { label: "Đang bán", color: "bg-green-100 text-green-800" },
@@ -1536,7 +1550,6 @@ export default function AgriculturalSuppliesManagement() {
                 <TableHead>Tên sản phẩm</TableHead>
                 <TableHead>SKU</TableHead>
                 <TableHead>Danh mục</TableHead>
-                <TableHead>Loại</TableHead>
                 <TableHead>Giá bán</TableHead>
                 <TableHead>Đơn vị</TableHead>
                 <TableHead>Trạng thái</TableHead>
@@ -1550,9 +1563,14 @@ export default function AgriculturalSuppliesManagement() {
                   <TableCell>
                     <div className="w-16 h-16 rounded-lg overflow-hidden border border-gray-200">
                       <img
-                        src={product.thumbnail}
+                        src={getPrimaryImageUrl(product)}
                         alt={product.name}
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          // Fallback nếu image không load được
+                          const target = e.target as HTMLImageElement;
+                          target.src = product.thumbnail || '';
+                        }}
                       />
                     </div>
                   </TableCell>
@@ -1581,11 +1599,6 @@ export default function AgriculturalSuppliesManagement() {
                     >
                       {getCategoryName(product.category_id)}
                     </Badge>
-                  </TableCell>
-                  
-                  {/* Loại */}
-                  <TableCell>
-                    {getProductTypeBadge(product.product_type)}
                   </TableCell>
                   
                   {/* Giá bán */}

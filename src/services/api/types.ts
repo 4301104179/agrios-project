@@ -96,9 +96,21 @@ export interface UserProfile {
   is_deleted: boolean;
   created_at: string;
   updated_at: string;
+  // User fields at top level (flat structure from API)
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  gender: string;
+  date_of_birth: string;
+  ekyc: string | null;
+  farmer_id: string;
+  supplier_id: string;
+  // Nested objects for compatibility
   farmer: FarmerInfo | null;
   supplier: SupplierInfo | null;
-  user: {
+  // Optional nested user object for backward compatibility
+  user?: {
     id: string;
     account_id: string;
     name: string;
