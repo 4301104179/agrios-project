@@ -1011,19 +1011,21 @@ export default function ArticleManagement() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Danh mục:</span>
-                      {selectedArticle.categories && Array.isArray(selectedArticle.categories) && selectedArticle.categories.length > 0 ? (
-                        selectedArticle.categories.map((cat, idx) => (
-                          <Badge
-                            key={cat.id ?? cat.name + idx}
-                            variant="outline"
-                            className="text-blue-700 border-blue-200 mr-1 bg-blue-50"
-                          >
-                            {cat.name}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-gray-400">Không có danh mục</span>
-                      )}
+                      <div className="flex justify-end gap-1">
+                        {selectedArticle.categories && Array.isArray(selectedArticle.categories) && selectedArticle.categories.length > 0 ? (
+                          selectedArticle.categories.map((cat, idx) => (
+                            <Badge
+                              key={cat.id ?? cat.name + idx}
+                              variant="outline"
+                              className="text-blue-700 border-blue-200 bg-blue-50"
+                            >
+                              {cat.name}
+                            </Badge>
+                          ))
+                        ) : (
+                          <span className="text-gray-400">Không có danh mục</span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Cập nhật lần cuối:</span>
