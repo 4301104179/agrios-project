@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import { handleApiResponse } from './responseHandler';
+import { config } from '@/config/env';
 import type { 
   LoginRequest, 
   LoginResponse, 
@@ -130,19 +131,80 @@ class AuthService {
 
   /**
    * Refresh access token
+   * API requires:
+   * - Content-Type: text/plain
+   * - Authorization: Bearer {current_access_token}
+   * - Body: JSON string with refresh_token
    */
   async refreshToken(refreshToken: string): Promise<RefreshTokenResponse> {
-    const response = await apiClient.post<RefreshTokenResponse>(
-      `${this.basePath}/refresh`,
-      { refreshToken } as RefreshTokenRequest
-    );
-    
-    if (response.success && response.data) {
-      // Update stored token
-      localStorage.setItem('token', response.data.token);
+    const currentToken = this.getToken();
+    if (!currentToken) {
+      throw new Error('No access token available for refresh');
     }
+
+    const url = `${config.api.baseUrl}${this.basePath}/refresh`;
     
-    return response.data;
+    // Prepare request body as JSON string (API expects text/plain with JSON body)
+    const requestBody = JSON.stringify({
+      refresh_token: refreshToken
+    });
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain',
+          'Authorization': `Bearer ${currentToken}`,
+        },
+        body: requestBody,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw {
+          message: errorData.message || `HTTP ${response.status}: ${response.statusText}`,
+          status: response.status,
+          code: errorData.code || 'REFRESH_FAILED',
+        };
+      }
+
+      const data = await response.json();
+      
+      // Handle response format (adjust based on actual API response)
+      let newToken: string;
+      let expiresIn: number = 900; // Default 15 minutes
+      
+      if (data.data) {
+        // If response has data wrapper
+        newToken = data.data.access_token || data.data.token;
+        expiresIn = parseInt(data.data.expires_in || data.data.expiresIn) || 900;
+      } else {
+        // Direct response
+        newToken = data.access_token || data.token;
+        expiresIn = parseInt(data.expires_in || data.expiresIn) || 900;
+      }
+
+      if (!newToken) {
+        throw new Error('No access token in refresh response');
+      }
+
+      // Update stored token
+      localStorage.setItem('token', newToken);
+      
+      // Update refresh token if provided
+      if (data.data?.refresh_token || data.refresh_token) {
+        const newRefreshToken = data.data?.refresh_token || data.refresh_token;
+        localStorage.setItem('refreshToken', newRefreshToken);
+      }
+
+      return {
+        token: newToken,
+        expiresIn,
+      };
+    } catch (error) {
+      console.error('Refresh token error:', error);
+      throw error;
+    }
   }
 
   /**

@@ -24,6 +24,8 @@ import {
   Search,
   Edit,
   Plus,
+  Eye,
+  Calendar,
 } from 'lucide-react';
 import { areaService } from '@/services/api';
 import type { BusinessUnit, CreateBusinessUnitRequest, UpdateBusinessUnitRequest } from '@/services/api/area';
@@ -50,9 +52,12 @@ export default function ActivityAreaManagement() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [editingBusinessUnit, setEditingBusinessUnit] = useState<BusinessUnit | null>(null);
+  const [selectedBusinessUnit, setSelectedBusinessUnit] = useState<BusinessUnit | null>(null);
   const [formData, setFormData] = useState<CreateBusinessUnitRequest>({
     code: '',
     name: '',
@@ -62,13 +67,15 @@ export default function ActivityAreaManagement() {
 
   useEffect(() => {
     fetchBusinessUnits();
-  }, []);
+  }, [statusFilter]);
 
   const fetchBusinessUnits = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await areaService.getBusinessUnits();
+      // Map filter value to API status: 'active' -> 'active', 'unactive' -> 'inactive', 'all' -> undefined
+      const apiStatus = statusFilter === 'all' ? undefined : (statusFilter === 'unactive' ? 'inactive' : statusFilter as 'active' | 'inactive');
+      const data = await areaService.getBusinessUnits(apiStatus);
       setBusinessUnits(data);
     } catch (err) {
       console.error('Error fetching business units:', err);
@@ -84,6 +91,11 @@ export default function ActivityAreaManagement() {
 
   const handleRefresh = () => {
     fetchBusinessUnits();
+  };
+
+  const handleViewDetail = (bu: BusinessUnit) => {
+    setSelectedBusinessUnit(bu);
+    setIsDetailDialogOpen(true);
   };
 
   const handleEdit = (bu: BusinessUnit) => {
@@ -118,7 +130,7 @@ export default function ActivityAreaManagement() {
       });
     } catch (err) {
       console.error('Error updating business unit:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Có lỗi xảy ra khi cập nhật khu vực hoạt động';
+      const errorMessage = parseApiError(err);
       toast.error('Lỗi cập nhật', {
         description: errorMessage,
       });
@@ -169,7 +181,7 @@ export default function ActivityAreaManagement() {
       });
     } catch (err) {
       console.error('Error creating business unit:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Có lỗi xảy ra khi tạo khu vực hoạt động';
+      const errorMessage = parseApiError(err);
       toast.error('Lỗi tạo mới', {
         description: errorMessage,
       });
@@ -187,15 +199,100 @@ export default function ActivityAreaManagement() {
     });
   };
 
+  /**
+   * Extract business unit code from duplicate error message
+   * @param message - Error message from API
+   * @returns Business unit code if found, null otherwise
+   */
+  const extractBusinessUnitCodeFromMessage = (message: string): string | null => {
+    // Pattern: "business unit with code 'XXX' already exists" or "bu with code 'XXX' already exists"
+    const duplicateCodePattern = /(?:business unit|bu) with code ['"]([^'"]+)['"] already exists/i;
+    const match = message.match(duplicateCodePattern);
+    return match && match[1] ? match[1] : null;
+  };
+
+  /**
+   * Parse API error and return user-friendly message
+   * @param error - The error object from API (ApiError or Error)
+   * @returns Formatted error message for display
+   */
+  const parseApiError = (error: unknown): string => {
+    // Extract error information
+    let errorCode: string | undefined;
+    let errorMessage = '';
+
+    if (error && typeof error === 'object') {
+      // Handle ApiError structure: { message, status, code }
+      if ('code' in error) {
+        errorCode = String(error.code);
+      }
+      if ('message' in error) {
+        errorMessage = String(error.message);
+      }
+    } else if (error instanceof Error) {
+      errorMessage = error.message;
+    } else if (typeof error === 'string') {
+      errorMessage = error;
+    }
+
+    // Handle error by code
+    if (errorCode) {
+      switch (errorCode) {
+        case '006': {
+          // Duplicate business unit code error
+          const buCode = extractBusinessUnitCodeFromMessage(errorMessage);
+          if (buCode) {
+            return `Mã vùng '${buCode}' đã tồn tại.`;
+          }
+          return errorMessage || 'Mã vùng đã tồn tại.';
+        }
+
+        case '001':
+        case '002':
+        case '003':
+        case '004':
+        case '005': {
+          // Other error codes - return message from API
+          return errorMessage || 'Có lỗi xảy ra. Vui lòng thử lại.';
+        }
+
+        default: {
+          // Unknown error code - try to extract meaningful message
+          if (errorMessage) {
+            // Check if message contains duplicate pattern even without code match
+            const buCode = extractBusinessUnitCodeFromMessage(errorMessage);
+            if (buCode) {
+              return `Mã vùng '${buCode}' đã tồn tại.`;
+            }
+            return errorMessage;
+          }
+          return 'Có lỗi xảy ra. Vui lòng thử lại.';
+        }
+      }
+    }
+
+    // No error code, check message for patterns
+    if (errorMessage) {
+      const buCode = extractBusinessUnitCodeFromMessage(errorMessage);
+      if (buCode) {
+        return `Mã vùng '${buCode}' đã tồn tại.`;
+      }
+      return errorMessage;
+    }
+
+    // Fallback
+    return 'Có lỗi xảy ra. Vui lòng thử lại.';
+  };
+
   const getStatusBadge = (status: string) => {
-    const statusConfig: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
-      active: { label: 'Hoạt động', variant: 'default' },
-      inactive: { label: 'Không hoạt động', variant: 'secondary' },
+    const statusConfig: Record<string, { label: string; color: string }> = {
+      active: { label: 'Hoạt động', color: 'bg-green-100 text-green-800' },
+      inactive: { label: 'Không hoạt động', color: 'bg-red-100 text-red-800' },
     };
 
-    const config = statusConfig[status] || { label: status, variant: 'outline' as const };
+    const config = statusConfig[status] || { label: status, color: 'bg-gray-100 text-gray-800' };
     return (
-      <Badge variant={config.variant} className={status === 'active' ? 'bg-green-100 text-green-800 border-green-200' : ''}>
+      <Badge className={config.color}>
         {config.label}
       </Badge>
     );
@@ -215,12 +312,14 @@ export default function ActivityAreaManagement() {
     }
   };
 
-  // Filter business units based on search term
-  const filteredBusinessUnits = (businessUnits || []).filter(bu =>
-    bu?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    bu?.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    bu?.status?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filter business units based on search term only (status is already filtered by API)
+  const filteredBusinessUnits = (businessUnits || []).filter(bu => {
+    const matchesSearch = 
+      bu?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      bu?.code?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    return matchesSearch;
+  });
 
   return (
     <div className="space-y-6">
@@ -280,15 +379,25 @@ export default function ActivityAreaManagement() {
           <CardDescription>
             Danh sách tất cả các khu vực hoạt động trong hệ thống
           </CardDescription>
-          <div className="flex items-center space-x-2 mt-4">
-            <Search className="w-4 h-4 text-green-600" />
-            <Input
-              placeholder="Tìm kiếm theo tên, mã hoặc trạng thái..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-sm border-green-200 focus:border-green-500"
-            />
-          </div>
+                <div className="flex items-center space-x-2 mt-4">
+                  <Search className="w-4 h-4 text-green-600" />
+                  <Input
+                    placeholder="Tìm kiếm theo mã vùng, tên vùng"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="max-w-sm border-green-200 focus:border-green-500"
+                  />
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-40 border-green-200">
+                      <SelectValue placeholder="Trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                      <SelectItem value="active">Đang hoạt động</SelectItem>
+                      <SelectItem value="unactive">Dừng hoạt động</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
         </CardHeader>
         <CardContent>
           {error && (
@@ -327,8 +436,7 @@ export default function ActivityAreaManagement() {
                     <TableHead>Tên khu vực</TableHead>
                     <TableHead>Trạng thái</TableHead>
                     <TableHead>Ngày tạo</TableHead>
-                    <TableHead>Cập nhật lần cuối</TableHead>
-                    <TableHead className="w-32 text-right">Thao tác</TableHead>
+                    <TableHead className="w-40 text-right">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -357,20 +465,25 @@ export default function ActivityAreaManagement() {
                           {formatDate(bu.created_at)}
                         </span>
                       </TableCell>
-                      <TableCell>
-                        <span className="text-sm text-gray-600">
-                          {formatDate(bu.updated_at)}
-                        </span>
-                      </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEdit(bu)}
-                          className="border-green-200 text-green-700 hover:bg-green-50"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleViewDetail(bu)}
+                            className="border-blue-200 text-blue-700 hover:bg-blue-50"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEdit(bu)}
+                            className="border-green-200 text-green-700 hover:bg-green-50"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -528,6 +641,96 @@ export default function ActivityAreaManagement() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail Dialog */}
+      <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <DialogTitle className="text-xl font-bold text-green-800">
+                  Chi tiết khu vực hoạt động
+                </DialogTitle>
+                <DialogDescription>
+                  Thông tin chi tiết về khu vực hoạt động
+                </DialogDescription>
+              </div>
+              {selectedBusinessUnit && (
+                <div>
+                  {getStatusBadge(selectedBusinessUnit.status)}
+                </div>
+              )}
+            </div>
+          </DialogHeader>
+
+          {selectedBusinessUnit && (
+            <div className="space-y-6">
+              {/* Basic Information */}
+              <div className="border-b border-gray-200 pb-4">
+                <h3 className="text-lg font-semibold text-green-800 mb-4 flex items-center">
+                  <MapPin className="w-5 h-5 mr-2" />
+                  Thông tin cơ bản
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm text-gray-500">ID</Label>
+                    <p className="font-medium text-gray-900">{selectedBusinessUnit.id}</p>
+                  </div>
+                  <div>
+                    <Label className="text-sm text-gray-500">Mã khu vực</Label>
+                    <p className="font-medium text-gray-900 font-mono">{selectedBusinessUnit.code}</p>
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label className="text-sm text-gray-500">Tên khu vực</Label>
+                    <p className="font-medium text-gray-900">{selectedBusinessUnit.name}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Timestamps */}
+              <div>
+                <h3 className="text-lg font-semibold text-green-800 mb-4 flex items-center">
+                  <Calendar className="w-5 h-5 mr-2" />
+                  Thông tin thời gian
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm text-gray-500">Ngày tạo</Label>
+                    <p className="font-medium text-gray-900">{formatDate(selectedBusinessUnit.created_at)}</p>
+                  </div>
+                  {selectedBusinessUnit.updated_at && (
+                    <div>
+                      <Label className="text-sm text-gray-500">Ngày cập nhật</Label>
+                      <p className="font-medium text-gray-900">{formatDate(selectedBusinessUnit.updated_at)}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsDetailDialogOpen(false)}
+            >
+              Đóng
+            </Button>
+            {selectedBusinessUnit && (
+              <Button
+                onClick={() => {
+                  setIsDetailDialogOpen(false);
+                  handleEdit(selectedBusinessUnit);
+                }}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                <Edit className="w-4 h-4 mr-2" />
+                Chỉnh sửa
+              </Button>
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

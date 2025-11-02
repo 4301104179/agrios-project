@@ -160,17 +160,22 @@ class AreaService {
   /**
    * Get list of business units
    */
-  async getBusinessUnits(): Promise<BusinessUnit[]> {
-    console.log('Fetching business units from area API...');
+  async getBusinessUnits(status?: 'active' | 'inactive'): Promise<BusinessUnit[]> {
+    console.log('Fetching business units from area API...', { status });
     
     try {
+      const params: Record<string, string> = {};
+      if (status) {
+        params.status = status;
+      }
+      
       const rawResponse = await apiClient.get<{
         code: string;
         message: string;
         data: {
           bus: BusinessUnit[];
         };
-      }>(`${this.basePath}/bus`);
+      }>(`${this.basePath}/bus`, params);
       
       console.log('Raw business units response:', rawResponse);
       
@@ -275,12 +280,17 @@ class AreaService {
    * Get list of hubs/service stations
    * @param type - Optional hub type filter (e.g., "1" for service stations). Only added to query if provided.
    */
-  async getHubs(type?: string): Promise<Hub[]> {
-    console.log('Fetching hubs from area API...', type ? { type } : 'no filter');
+  async getHubs(type?: string, status?: 'active' | 'unactive'): Promise<Hub[]> {
+    console.log('Fetching hubs from area API...', { type, status });
     
     try {
-      // Only include type in params if provided
-      const params = type ? { type } as Record<string, unknown> : undefined;
+      const params: Record<string, string> = {};
+      if (type) {
+        params.type = type;
+      }
+      if (status) {
+        params.status = status;
+      }
       
       const rawResponse = await apiClient.get<{
         code: string;
@@ -288,7 +298,7 @@ class AreaService {
         data: {
           hubs: Hub[];
         };
-      }>(`${this.basePath}/hubs`, params);
+      }>(`${this.basePath}/hubs`, Object.keys(params).length > 0 ? params : undefined);
       
       console.log('Raw hubs response:', rawResponse);
       

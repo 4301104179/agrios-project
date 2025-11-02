@@ -1,10 +1,13 @@
 import { config } from '@/config/env';
+import { authService } from './auth';
 import type { ApiResponse, ApiError } from './types';
 
 class ApiClient {
   private baseURL: string;
   private timeout: number;
   private defaultHeaders: Record<string, string>;
+  private isRefreshing = false;
+  private refreshPromise: Promise<boolean> | null = null;
 
   constructor() {
     this.baseURL = config.api.baseUrl;
@@ -17,7 +20,7 @@ class ApiClient {
 
   private async request<T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit & { isRetry?: boolean } = {}
   ): Promise<ApiResponse<T>> {
     // Check if endpoint is already a full URL
     const url = endpoint.startsWith('http') ? endpoint : `${this.baseURL}${endpoint}`;
@@ -44,6 +47,18 @@ class ApiClient {
       clearTimeout(timeoutId);
 
       if (!response.ok) {
+        // Handle 401 Unauthorized - try to refresh token
+        if (response.status === 401 && !options.isRetry) {
+          const refreshed = await this.handleTokenRefresh();
+          if (refreshed) {
+            // Retry the original request with new token
+            return this.request<T>(endpoint, {
+              ...options,
+              isRetry: true,
+            });
+          }
+        }
+
         const errorData = await response.json().catch(() => ({}));
         throw {
           message: errorData.message || `HTTP ${response.status}: ${response.statusText}`,
@@ -60,6 +75,21 @@ class ApiClient {
       };
     } catch (error) {
       clearTimeout(timeoutId);
+      
+      // Handle ApiError with 401 status
+      if (typeof error === 'object' && error !== null && 'status' in error) {
+        const apiError = error as ApiError;
+        if (apiError.status === 401 && !(options as any).isRetry) {
+          const refreshed = await this.handleTokenRefresh();
+          if (refreshed) {
+            // Retry the original request with new token
+            return this.request<T>(endpoint, {
+              ...options,
+              isRetry: true,
+            });
+          }
+        }
+      }
       
       if (error instanceof Error) {
         if (error.name === 'AbortError') {
@@ -78,6 +108,43 @@ class ApiClient {
       
       throw error;
     }
+  }
+
+  /**
+   * Handle token refresh when 401 error occurs
+   */
+  private async handleTokenRefresh(): Promise<boolean> {
+    // Prevent multiple simultaneous refresh requests
+    if (this.isRefreshing && this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.isRefreshing = true;
+    this.refreshPromise = (async () => {
+      try {
+        const refreshToken = authService.getRefreshToken();
+        if (!refreshToken) {
+          console.warn('No refresh token available');
+          authService.logout();
+          window.location.href = '/login';
+          return false;
+        }
+
+        await authService.refreshToken(refreshToken);
+        console.log('Token refreshed successfully');
+        return true;
+      } catch (error) {
+        console.error('Token refresh failed:', error);
+        authService.logout();
+        window.location.href = '/login';
+        return false;
+      } finally {
+        this.isRefreshing = false;
+        this.refreshPromise = null;
+      }
+    })();
+
+    return this.refreshPromise;
   }
 
   // GET request

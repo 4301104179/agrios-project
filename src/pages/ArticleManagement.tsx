@@ -52,6 +52,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import {
@@ -70,7 +86,7 @@ import {
   Heart,
 } from "lucide-react";
 import { articleService } from "@/services/api";
-import type { Article, ArticlesResponse, ArticleDetail, UpdateArticleRequest, CreateArticleRequest, UpdateArticleFormData, CreateArticleFormData } from "@/services/api/article";
+import type { Article, ArticlesResponse, ArticleDetail, UpdateArticleRequest, CreateArticleRequest, UpdateArticleFormData, CreateArticleFormData, Category } from "@/services/api/article";
 import ArticleEditor from "@/components/ArticleEditor";
 import TinyMCEEditor from "@/components/TinyMCEEditor";
 import SimpleTinyMCEEditor from "@/components/SimpleTinyMCEEditor";
@@ -78,12 +94,6 @@ import TinyMCETest from "@/components/TinyMCETest";
 import FallbackEditor from "@/components/FallbackEditor";
 
 const ITEMS_PER_PAGE = 10;
-
-// Hard-coded options for categories and tags
-const CATEGORY_OPTIONS = [
-  { value: 1, label: "Khuyến-nông-lâm-ngư" },
-  { value: 2, label: "Khuyến nông" }
-];
 
 const TAG_OPTIONS = [
   { value: 1, label: "Nông nghiệp" }
@@ -101,6 +111,10 @@ export default function ArticleManagement() {
   const [totalItems, setTotalItems] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [editCategoryOpenStates, setEditCategoryOpenStates] = useState<Record<number, boolean>>({});
+  const [createCategoryOpenStates, setCreateCategoryOpenStates] = useState<Record<number, boolean>>({});
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -132,20 +146,98 @@ export default function ArticleManagement() {
     tags: []
   });
 
+  // Track if slug was manually edited (to avoid overwriting user changes)
+  const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
+  const [isCreateSlugManuallyEdited, setIsCreateSlugManuallyEdited] = useState(false);
+
+  // Helper function to generate slug from title
+  const generateSlug = (title: string): string => {
+    if (!title) return '';
+    
+    // Vietnamese character mapping
+    const vietnameseMap: Record<string, string> = {
+      'à': 'a', 'á': 'a', 'ạ': 'a', 'ả': 'a', 'ã': 'a',
+      'â': 'a', 'ầ': 'a', 'ấ': 'a', 'ậ': 'a', 'ẩ': 'a', 'ẫ': 'a',
+      'ă': 'a', 'ằ': 'a', 'ắ': 'a', 'ặ': 'a', 'ẳ': 'a', 'ẵ': 'a',
+      'è': 'e', 'é': 'e', 'ẹ': 'e', 'ẻ': 'e', 'ẽ': 'e',
+      'ê': 'e', 'ề': 'e', 'ế': 'e', 'ệ': 'e', 'ể': 'e', 'ễ': 'e',
+      'ì': 'i', 'í': 'i', 'ị': 'i', 'ỉ': 'i', 'ĩ': 'i',
+      'ò': 'o', 'ó': 'o', 'ọ': 'o', 'ỏ': 'o', 'õ': 'o',
+      'ô': 'o', 'ồ': 'o', 'ố': 'o', 'ộ': 'o', 'ổ': 'o', 'ỗ': 'o',
+      'ơ': 'o', 'ờ': 'o', 'ớ': 'o', 'ợ': 'o', 'ở': 'o', 'ỡ': 'o',
+      'ù': 'u', 'ú': 'u', 'ụ': 'u', 'ủ': 'u', 'ũ': 'u',
+      'ư': 'u', 'ừ': 'u', 'ứ': 'u', 'ự': 'u', 'ử': 'u', 'ữ': 'u',
+      'ỳ': 'y', 'ý': 'y', 'ỵ': 'y', 'ỷ': 'y', 'ỹ': 'y',
+      'đ': 'd',
+      'À': 'A', 'Á': 'A', 'Ạ': 'A', 'Ả': 'A', 'Ã': 'A',
+      'Â': 'A', 'Ầ': 'A', 'Ấ': 'A', 'Ậ': 'A', 'Ẩ': 'A', 'Ẫ': 'A',
+      'Ă': 'A', 'Ằ': 'A', 'Ắ': 'A', 'Ặ': 'A', 'Ẳ': 'A', 'Ẵ': 'A',
+      'È': 'E', 'É': 'E', 'Ẹ': 'E', 'Ẻ': 'E', 'Ẽ': 'E',
+      'Ê': 'E', 'Ề': 'E', 'Ế': 'E', 'Ệ': 'E', 'Ể': 'E', 'Ễ': 'E',
+      'Ì': 'I', 'Í': 'I', 'Ị': 'I', 'Ỉ': 'I', 'Ĩ': 'I',
+      'Ò': 'O', 'Ó': 'O', 'Ọ': 'O', 'Ỏ': 'O', 'Õ': 'O',
+      'Ô': 'O', 'Ồ': 'O', 'Ố': 'O', 'Ộ': 'O', 'Ổ': 'O', 'Ỗ': 'O',
+      'Ơ': 'O', 'Ờ': 'O', 'Ớ': 'O', 'Ợ': 'O', 'Ở': 'O', 'Ỡ': 'O',
+      'Ù': 'U', 'Ú': 'U', 'Ụ': 'U', 'Ủ': 'U', 'Ũ': 'U',
+      'Ư': 'U', 'Ừ': 'U', 'Ứ': 'U', 'Ự': 'U', 'Ử': 'U', 'Ữ': 'U',
+      'Ỳ': 'Y', 'Ý': 'Y', 'Ỵ': 'Y', 'Ỷ': 'Y', 'Ỹ': 'Y',
+      'Đ': 'D'
+    };
+    
+    let slug = title;
+    
+    // Replace Vietnamese characters
+    for (const [vietnamese, latin] of Object.entries(vietnameseMap)) {
+      slug = slug.replace(new RegExp(vietnamese, 'g'), latin);
+    }
+    
+    // Convert to lowercase
+    slug = slug.toLowerCase();
+    
+    // Replace spaces and multiple spaces with hyphens
+    slug = slug.trim().replace(/\s+/g, '-');
+    
+    // Remove special characters except hyphens
+    slug = slug.replace(/[^a-z0-9-]/g, '');
+    
+    // Remove multiple consecutive hyphens
+    slug = slug.replace(/-+/g, '-');
+    
+    // Remove leading and trailing hyphens
+    slug = slug.replace(/^-+|-+$/g, '');
+    
+    return slug;
+  };
+
+  // Load categories from API
+  const loadCategories = useCallback(async () => {
+    try {
+      setCategoriesLoading(true);
+      const response = await articleService.getCategories({ page: 1, size: 100 });
+      const categoriesData = response.data.data.items || [];
+      setCategories(categoriesData);
+    } catch (err) {
+      console.error("Error loading categories:", err);
+      // Don't show error toast, just log
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }, []);
+
   // Helper functions for name/ID conversion
   const convertNamesToIds = (names: string[]): number[] => {
     return names.map(name => {
-      const category = CATEGORY_OPTIONS.find(opt => opt.label === name);
+      const category = categories.find(cat => cat.name === name);
       const tag = TAG_OPTIONS.find(opt => opt.label === name);
-      return category?.value || tag?.value || 1;
-    });
+      return category ? parseInt(category.id) : (tag?.value || 0);
+    }).filter(id => id > 0);
   };
 
   const convertIdsToNames = (ids: number[]): string[] => {
     return ids.map(id => {
-      const category = CATEGORY_OPTIONS.find(opt => opt.value === id);
+      const category = categories.find(cat => cat.id === String(id));
       const tag = TAG_OPTIONS.find(opt => opt.value === id);
-      return category?.label || tag?.label || `Unknown ${id}`;
+      return category?.name || tag?.label || `Unknown ${id}`;
     });
   };
 
@@ -159,7 +251,7 @@ export default function ArticleManagement() {
         page: currentPage,
         size: ITEMS_PER_PAGE,
         ...(statusFilter !== "all" && { status: statusFilter }),
-        ...(categoryFilter !== "all" && { category: categoryFilter }),
+        ...(categoryFilter !== "all" && { category_id: categoryFilter }),
       };
 
       const response = await articleService.getArticles(params);
@@ -187,7 +279,7 @@ export default function ArticleManagement() {
         size: ITEMS_PER_PAGE,
         ...(searchTerm && { search: searchTerm }),
         ...(statusFilter !== "all" && { status: statusFilter }),
-        ...(categoryFilter !== "all" && { category: categoryFilter }),
+        ...(categoryFilter !== "all" && { category_id: categoryFilter }),
       };
 
       const response = await articleService.getArticles(params);
@@ -204,6 +296,11 @@ export default function ArticleManagement() {
       setSearchLoading(false);
     }
   }, [searchTerm, statusFilter, categoryFilter]);
+
+  // Load categories on mount
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   // Initial load
   useEffect(() => {
@@ -275,6 +372,8 @@ export default function ArticleManagement() {
       });
       
       setSelectedArticle(articleData);
+      setIsSlugManuallyEdited(false); // Reset when opening edit dialog
+      setEditCategoryOpenStates({}); // Reset category popover states
       setIsEditDialogOpen(true);
     } catch (err) {
       console.error("Error loading article for edit:", err);
@@ -293,6 +392,48 @@ export default function ArticleManagement() {
     
     try {
       setLoading(true);
+
+      // Validate required fields
+      if (!editFormData.title || !editFormData.title.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập tiêu đề",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!editFormData.slug || !editFormData.slug.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập slug",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!editFormData.author || !editFormData.author.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập tác giả",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!editFormData.content || !editFormData.content.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập nội dung",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
       // Convert form data to API format
       const apiData: UpdateArticleRequest = {
         title: editFormData.title,
@@ -317,6 +458,7 @@ export default function ArticleManagement() {
       });
       
       setIsEditDialogOpen(false);
+      setEditCategoryOpenStates({}); // Reset category popover states
       loadArticles(false);
     } catch (err) {
       console.error("Error updating article:", err);
@@ -351,6 +493,48 @@ export default function ArticleManagement() {
   const handleCreateArticle = async () => {
     try {
       setLoading(true);
+
+      // Validate required fields
+      if (!createFormData.title || !createFormData.title.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập tiêu đề",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!createFormData.slug || !createFormData.slug.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập slug",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!createFormData.author || !createFormData.author.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập tác giả",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (!createFormData.content || !createFormData.content.trim()) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng nhập nội dung",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
       // Convert form data to API format
       const apiData: CreateArticleRequest = {
         title: createFormData.title,
@@ -387,6 +571,8 @@ export default function ArticleManagement() {
         categories: [],
         tags: []
       });
+      setIsCreateSlugManuallyEdited(false);
+      setCreateCategoryOpenStates({}); // Reset category popover states
       loadArticles(false);
     } catch (err) {
       console.error("Error creating article:", err);
@@ -404,7 +590,7 @@ export default function ArticleManagement() {
     const statusConfig = {
       draft: { label: 'Bản nháp', color: 'bg-gray-100 text-gray-800' },
       published: { label: 'Đã xuất bản', color: 'bg-green-100 text-green-800' },
-      archived: { label: 'Đã lưu trữ', color: 'bg-yellow-100 text-yellow-800' }
+      archived: { label: 'Ngưng xuất bản', color: 'bg-yellow-100 text-yellow-800' }
     };
 
     const config = statusConfig[status];
@@ -456,7 +642,11 @@ export default function ArticleManagement() {
         </div>
         <Button 
           className="bg-green-600 hover:bg-green-700"
-          onClick={() => setIsCreateDialogOpen(true)}
+          onClick={() => {
+            setIsCreateDialogOpen(true);
+            setIsCreateSlugManuallyEdited(false);
+            setCreateCategoryOpenStates({}); // Reset category popover states
+          }}
         >
           <Plus className="w-4 h-4 mr-2" />
           Thêm bài viết
@@ -474,7 +664,7 @@ export default function ArticleManagement() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <Input
-                  placeholder="Tìm kiếm theo tiêu đề, nội dung..."
+                  placeholder="Tìm kiếm theo tiêu đề"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 border-green-200"
@@ -495,16 +685,20 @@ export default function ArticleManagement() {
                   <SelectItem value="all">Tất cả trạng thái</SelectItem>
                   <SelectItem value="draft">Bản nháp</SelectItem>
                   <SelectItem value="published">Đã xuất bản</SelectItem>
-                  <SelectItem value="archived">Đã lưu trữ</SelectItem>
+                  <SelectItem value="archived">Ngưng xuất bản</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter} disabled={categoriesLoading}>
                 <SelectTrigger className="w-40 border-green-200">
-                  <SelectValue placeholder="Danh mục" />
+                  <SelectValue placeholder={categoriesLoading ? "Đang tải..." : "Danh mục"} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả danh mục</SelectItem>
-                  <SelectItem value="1">Khuyến-nông-lâm-ngư</SelectItem>
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -585,18 +779,20 @@ export default function ArticleManagement() {
                   
                   {/* Danh mục */}
                   <TableCell>
-                    <Badge
-                      variant="outline"
-                      className="text-blue-700 border-blue-200 bg-blue-50"
-                    >
-                      {article.categories && Array.isArray(article.categories)
-                        ? article.categories.map((cat: { name: string }, idx: number) => (
-                            <span key={cat.name + idx}>
-                              {cat.name}{idx < article.categories.length - 1 ? ', ' : ''}
-                            </span>
-                          ))
-                        : null}
-                    </Badge>
+                    {article.categories && Array.isArray(article.categories) && article.categories.length > 0 ? (
+                      <Badge
+                        variant="outline"
+                        className="text-blue-700 border-blue-200 bg-blue-50"
+                      >
+                        {article.categories.map((cat: { name: string }, idx: number) => (
+                          <span key={cat.name + idx}>
+                            {cat.name}{idx < article.categories.length - 1 ? ', ' : ''}
+                          </span>
+                        ))}
+                      </Badge>
+                    ) : (
+                      <span className="text-gray-400">Chưa có</span>
+                    )}
                   </TableCell>
                   
                   {/* Trạng thái */}
@@ -888,6 +1084,10 @@ export default function ArticleManagement() {
             </DialogDescription>
           </DialogHeader>
           
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveArticle();
+          }}>
           <div className="space-y-6">
             {/* Basic Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -896,8 +1096,17 @@ export default function ArticleManagement() {
                 <Input
                   id="title"
                   value={editFormData.title}
-                  onChange={(e) => setEditFormData({...editFormData, title: e.target.value})}
+                  onChange={(e) => {
+                    const newTitle = e.target.value;
+                    setEditFormData({
+                      ...editFormData,
+                      title: newTitle,
+                      // Auto-generate slug from title if not manually edited
+                      slug: isSlugManuallyEdited ? editFormData.slug : generateSlug(newTitle)
+                    });
+                  }}
                   placeholder="Nhập tiêu đề bài viết"
+                  required
                 />
               </div>
               <div>
@@ -905,8 +1114,12 @@ export default function ArticleManagement() {
                 <Input
                   id="slug"
                   value={editFormData.slug}
-                  onChange={(e) => setEditFormData({...editFormData, slug: e.target.value})}
+                  onChange={(e) => {
+                    setEditFormData({...editFormData, slug: e.target.value});
+                    setIsSlugManuallyEdited(true);
+                  }}
                   placeholder="slug-bai-viet"
+                  required
                 />
               </div>
             </div>
@@ -919,6 +1132,7 @@ export default function ArticleManagement() {
                   value={editFormData.author}
                   onChange={(e) => setEditFormData({...editFormData, author: e.target.value})}
                   placeholder="Tên tác giả"
+                  required
                 />
               </div>
               <div>
@@ -935,7 +1149,7 @@ export default function ArticleManagement() {
                   <SelectContent>
                     <SelectItem value="draft">Bản nháp</SelectItem>
                     <SelectItem value="published">Đã xuất bản</SelectItem>
-                    <SelectItem value="archived">Đã lưu trữ</SelectItem>
+                    <SelectItem value="archived">Ngưng xuất bản</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -981,25 +1195,52 @@ export default function ArticleManagement() {
               <div className="space-y-2">
                 {editFormData.categories.map((categoryName, index) => (
                   <div key={index} className="flex items-center space-x-2">
-                    <Select
-                      value={categoryName}
-                      onValueChange={(value) => {
-                        const newCategories = [...editFormData.categories];
-                        newCategories[index] = value;
-                        setEditFormData({...editFormData, categories: newCategories});
-                      }}
+                    <Popover 
+                      open={editCategoryOpenStates[index] || false} 
+                      onOpenChange={(open) => setEditCategoryOpenStates({...editCategoryOpenStates, [index]: open})}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Chọn danh mục" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CATEGORY_OPTIONS.map((option) => (
-                          <SelectItem key={option.value} value={option.label}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={editCategoryOpenStates[index] || false}
+                            className="w-full justify-between"
+                          >
+                            {categoryName || "Chọn danh mục..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                          <Command>
+                            <CommandInput placeholder="Tìm kiếm danh mục..." />
+                            <CommandList>
+                              <CommandEmpty>Không tìm thấy danh mục.</CommandEmpty>
+                              <CommandGroup>
+                                {categories.map((category) => (
+                                  <CommandItem
+                                    key={category.id}
+                                    value={category.name}
+                                    onSelect={() => {
+                                      const newCategories = [...editFormData.categories];
+                                      newCategories[index] = category.name;
+                                      setEditFormData({...editFormData, categories: newCategories});
+                                      setEditCategoryOpenStates({...editCategoryOpenStates, [index]: false});
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        categoryName === category.name ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    {category.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     <Button
                       size="sm"
                       variant="outline"
@@ -1015,6 +1256,7 @@ export default function ArticleManagement() {
                 <Button
                   size="sm"
                   variant="outline"
+                  type="button"
                   onClick={() => {
                     setEditFormData({
                       ...editFormData,
@@ -1068,6 +1310,7 @@ export default function ArticleManagement() {
                 <Button
                   size="sm"
                   variant="outline"
+                  type="button"
                   onClick={() => {
                     setEditFormData({
                       ...editFormData,
@@ -1083,22 +1326,49 @@ export default function ArticleManagement() {
           </div>
           
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+            <Button 
+              type="button"
+              variant="outline" 
+              onClick={() => {
+                setIsEditDialogOpen(false);
+                setEditCategoryOpenStates({}); // Reset category popover states
+              }}
+            >
               Hủy
             </Button>
             <Button 
+              type="submit"
               className="bg-green-600 hover:bg-green-700"
-              onClick={handleSaveArticle}
               disabled={loading}
             >
               {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
             </Button>
           </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
       {/* Create Article Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+      <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
+        setIsCreateDialogOpen(open);
+        if (!open) {
+          // Reset form and flags when dialog closes
+          setCreateFormData({
+            title: '',
+            slug: '',
+            content: '',
+            short: '',
+            thumbnail: '',
+            author: '',
+            lang: 'VI',
+            metadata: {},
+            categories: [],
+            tags: []
+          });
+          setIsCreateSlugManuallyEdited(false);
+          setCreateCategoryOpenStates({}); // Reset category popover states
+        }
+      }}>
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-green-800">Tạo bài viết mới</DialogTitle>
@@ -1107,6 +1377,10 @@ export default function ArticleManagement() {
             </DialogDescription>
           </DialogHeader>
           
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            handleCreateArticle();
+          }}>
           <div className="space-y-6">
             {/* Basic Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1115,8 +1389,17 @@ export default function ArticleManagement() {
                 <Input
                   id="create-title"
                   value={createFormData.title}
-                  onChange={(e) => setCreateFormData({...createFormData, title: e.target.value})}
+                  onChange={(e) => {
+                    const newTitle = e.target.value;
+                    setCreateFormData({
+                      ...createFormData,
+                      title: newTitle,
+                      // Auto-generate slug from title if not manually edited
+                      slug: isCreateSlugManuallyEdited ? createFormData.slug : generateSlug(newTitle)
+                    });
+                  }}
                   placeholder="Nhập tiêu đề bài viết"
+                  required
                 />
               </div>
               <div>
@@ -1124,8 +1407,12 @@ export default function ArticleManagement() {
                 <Input
                   id="create-slug"
                   value={createFormData.slug}
-                  onChange={(e) => setCreateFormData({...createFormData, slug: e.target.value})}
+                  onChange={(e) => {
+                    setCreateFormData({...createFormData, slug: e.target.value});
+                    setIsCreateSlugManuallyEdited(true);
+                  }}
                   placeholder="slug-bai-viet"
+                  required
                 />
               </div>
             </div>
@@ -1138,6 +1425,7 @@ export default function ArticleManagement() {
                   value={createFormData.author}
                   onChange={(e) => setCreateFormData({...createFormData, author: e.target.value})}
                   placeholder="Tên tác giả"
+                  required
                 />
               </div>
             </div>
@@ -1182,25 +1470,52 @@ export default function ArticleManagement() {
               <div className="space-y-2">
                 {createFormData.categories.map((categoryName, index) => (
                   <div key={index} className="flex items-center space-x-2">
-                    <Select
-                      value={categoryName}
-                      onValueChange={(value) => {
-                        const newCategories = [...createFormData.categories];
-                        newCategories[index] = value;
-                        setCreateFormData({...createFormData, categories: newCategories});
-                      }}
+                    <Popover 
+                      open={createCategoryOpenStates[index] || false} 
+                      onOpenChange={(open) => setCreateCategoryOpenStates({...createCategoryOpenStates, [index]: open})}
                     >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Chọn danh mục" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CATEGORY_OPTIONS.map((option) => (
-                          <SelectItem key={option.value} value={option.label}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={createCategoryOpenStates[index] || false}
+                            className="w-full justify-between"
+                          >
+                            {categoryName || "Chọn danh mục..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                          <Command>
+                            <CommandInput placeholder="Tìm kiếm danh mục..." />
+                            <CommandList>
+                              <CommandEmpty>Không tìm thấy danh mục.</CommandEmpty>
+                              <CommandGroup>
+                                {categories.map((category) => (
+                                  <CommandItem
+                                    key={category.id}
+                                    value={category.name}
+                                    onSelect={() => {
+                                      const newCategories = [...createFormData.categories];
+                                      newCategories[index] = category.name;
+                                      setCreateFormData({...createFormData, categories: newCategories});
+                                      setCreateCategoryOpenStates({...createCategoryOpenStates, [index]: false});
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        categoryName === category.name ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    {category.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     <Button
                       size="sm"
                       variant="outline"
@@ -1284,17 +1599,25 @@ export default function ArticleManagement() {
           </div>
           
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+            <Button 
+              type="button"
+              variant="outline" 
+              onClick={() => {
+                setIsCreateDialogOpen(false);
+                setCreateCategoryOpenStates({}); // Reset category popover states
+              }}
+            >
               Hủy
             </Button>
             <Button 
+              type="submit"
               className="bg-green-600 hover:bg-green-700"
-              onClick={handleCreateArticle}
               disabled={loading}
             >
               {loading ? 'Đang tạo...' : 'Tạo bài viết'}
             </Button>
           </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

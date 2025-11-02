@@ -110,13 +110,34 @@ export interface UpdateArticleFormData {
   tags: string[];
 }
 
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  rank?: number;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CategoriesResponse {
+  data: {
+    data: {
+      items: Category[];
+      total: number;
+      page: number;
+      size: number;
+      has_more: boolean;
+    };
+  };
+}
+
 export const articleService = {
   // Get articles list with pagination and filters
   async getArticles(params: {
     page?: number;
     size?: number;
     status?: string;
-    category?: string;
+    category_id?: string;
     search?: string;
   } = {}): Promise<ArticlesResponse> {
     const queryParams = new URLSearchParams();
@@ -124,7 +145,7 @@ export const articleService = {
     if (params.page) queryParams.append('page', params.page.toString());
     if (params.size) queryParams.append('size', params.size.toString());
     if (params.status) queryParams.append('status', params.status);
-    if (params.category) queryParams.append('category', params.category);
+    if (params.category_id) queryParams.append('category_id', params.category_id);
     if (params.search) queryParams.append('search', params.search);
 
     const endpoint = `/articles${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
@@ -173,5 +194,22 @@ export const articleService = {
     const response = await apiClient.patch(`/articles/${id}/unpublish`);
     const result = handleApiResponse(response);
     return result.data;
+  },
+
+  // Get categories list
+  async getCategories(params: {
+    page?: number;
+    size?: number;
+    search?: string;
+  } = {}): Promise<CategoriesResponse> {
+    const queryParams = new URLSearchParams();
+    
+    if (params.page) queryParams.append('page', params.page.toString());
+    if (params.size) queryParams.append('size', params.size.toString());
+    if (params.search) queryParams.append('search', params.search);
+
+    const endpoint = `/articles/categories${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    const response = await apiClient.get(endpoint);
+    return handleApiResponse(response);
   }
 };

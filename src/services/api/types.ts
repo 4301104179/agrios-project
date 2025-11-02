@@ -54,6 +54,7 @@ export interface RefreshTokenRequest {
 
 export interface RefreshTokenResponse {
   token: string;
+  refreshToken?: string;
   expiresIn: number;
 }
 
